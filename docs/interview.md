@@ -113,3 +113,14 @@ Still open: which European and Asia-Pacific exchanges come later.
 > is sufficient)
 
 ("ISD" read as USD.)
+
+## Q8. How much are you willing to lose on a single trade? Starting virtual budget?
+
+- Asked: 2026-12-04 22:16
+- Answered: 2026-12-04 22:20
+- Options: A) 0.5%; B) 1%; C) 2%; D) own value. Recommended: 0.5% while a strategy is
+  unproven, up to 1% after backtests and paper results support it.
+
+> So default should be 1% with a configuration option to change it. The trading journal must keep
+> this setting as it might change between trading sessions. Virtual budget should reset to 5000$
+> (but this should also be a parameter the user can change)

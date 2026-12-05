@@ -59,8 +59,17 @@ modular and easy to maintain, with modules that can be tested and used on their 
 - Proposed: record the data the performance page needs from the first version, and show the
   time of each exchange rate (last known rate when offline).
 
+### Risk management
+
+- Default risk per trade: 1% of the virtual budget (loss if the stop is hit), configurable.
+- The trading journal records the risk setting in effect, since it may change between
+  trading sessions. Proposed: store it on each trade as well.
+- Virtual budget resets to 5000 by default; the amount is a user parameter. Currency assumed
+  USD, to be confirmed.
+
 ## 3. Open questions
 
+- Currency of the virtual budget (USD assumed).
 - Which European and Asia-Pacific exchanges come later.
 - Price range and liquidity preference.
 
