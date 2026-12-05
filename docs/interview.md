@@ -291,3 +291,17 @@ ETF question not answered.
 > Make sure the Web interface is independant, SO I can replace with other solutions or even add
 > other input tools.
 > Should we consider haveing an MCP Gateway to help AI tools connect?
+
+## Q22. What should AI tools be allowed to do? MCP in version 1 or later?
+
+- Asked: 2026-12-05 10:12
+- Answered: 2026-12-05 10:16
+- Options: A) read only; B) read and research (recommended); C) propose trades; D) place trades.
+  Recommended safeguards: off by default, own credentials and permissions, no trade approval or
+  risk limit changes, log every AI request.
+
+> Question 22: Read and Research is good, but I want to move towards C in the futur. Gateway Off
+> by default is a good idea, seperate credentials for AI Agents is good, logging is also good.
+> Risk override must not be available in the MCP Server I agree.
+
+Version 1 or later: not answered.

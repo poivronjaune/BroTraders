@@ -65,6 +65,18 @@ its own tests, and can run on its own with fake or recorded data.
 - The web interface is independent: it can be replaced, and other input tools can be added,
   all using the same public API.
 
+### 4.2 MCP gateway for AI tools
+
+- A client of the same public API, with no special route into trading logic.
+- Level: read and research. AI tools can see positions, journal, scans and backtests, run
+  backtests and save draft strategies for the user to review. Design to allow trade proposals
+  later.
+- Off by default. Separate credentials for AI agents, with permissions enforced by the backend.
+- Every AI request is logged.
+- No risk override and no risk limit changes through the MCP server. AI tools cannot approve
+  trades.
+- Proposed: build after the core platform.
+
 ## 5. IBKR connection and paper trading
 
 - TWS API through TWS or IB Gateway, selected by configuration, using `ib_async` behind the
@@ -395,6 +407,7 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 | Overnight trading | Limit orders only; stop protection needs its own design |
 | Full-market scan | Evaluate every stock using a paid data provider |
 | Automatic parameter optimisation | Later, with care, since it can easily fit noise |
+| AI trade proposals through MCP | AI submits proposals; the user approves in their own interface |
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
@@ -402,6 +415,6 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 
 - Paid data provider and budget (when it becomes blocking).
 - Testing approach in detail.
-- Whether to add an MCP gateway for AI tools, and what it may do.
+- Build order, including when the MCP gateway is built.
 - Whether gap-up momentum includes ETFs.
 - Which European and Asia-Pacific exchanges.
