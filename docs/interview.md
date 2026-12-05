@@ -246,3 +246,15 @@ ETF question not answered.
 > what is available on IBKR.
 > Budget for later is not decided yet. We will ook into this later on during design when the issue
 > comes up and becomes a blocking requirement.
+
+## Q18. Which sessions should the first version handle?
+
+- Asked: 2026-12-04 22:57
+- Answered: 2026-12-04 23:08
+- Options: A) regular-hours trading with pre-market and regular scan (recommended); B) add
+  pre-market and after-hours trading; C) add overnight; D) regular hours only, no pre-market
+  data. Also asked whether extended and overnight trading can move to later, since question 4
+  had included overnight hours in the first US build.
+
+> A for version 1, designed for B and C
+> move extended and overnight trading to later,

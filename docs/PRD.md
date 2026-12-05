@@ -23,7 +23,7 @@ Reference: [Canadian residents restricted from programmatically trading Canadian
 ## 3. Markets and instruments
 
 - Mainly stocks and ETFs.
-- Design for US, Europe and Asia-Pacific. Build US first, including extended and overnight hours.
+- Design for US, Europe and Asia-Pacific. Build US first. Extended and overnight trading come later.
 
 Reference: [Overnight trading session](https://www.interactivebrokers.com/support/faq/content/overnight-trading-session-455082053)
 
@@ -307,7 +307,17 @@ Subject to the limits in section 12.2.
 
 Needed for delisted securities and better quality.
 
-## 14. Future features (not in the first version)
+## 14. Session management
+
+- Version 1 trades regular hours only (09:30 to 16:00 ET). It scans pre-market and during
+  regular hours.
+- Design for pre-market, after-hours and overnight trading.
+- Proposed: each session is a configuration profile with its hours, allowed order types and
+  risk limits, driven by the exchange calendar.
+
+Reference: [Order types allowed overnight](https://www.interactivebrokers.co.uk/support/faq/content/order-types-times-force-allowed-377201135)
+
+## 15. Future features (not in the first version)
 
 | Feature | Requirement |
 |---|---|
@@ -324,14 +334,15 @@ Needed for delisted securities and better quality.
 | Other approval methods | Approve at the breakout, or approve a watchlist once |
 | Pre-market high breakout trigger | Selectable entry building block |
 | Pullback to VWAP trigger | Selectable entry building block |
+| Pre-market and after-hours trading | Own order types and wider-spread protection |
+| Overnight trading | Limit orders only; stop protection needs its own design |
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
-## 15. Still to define
+## 16. Still to define
 
 - Paid data provider and budget (when it becomes blocking).
 - Data acquisition, historical data and market scanners.
-- Session management (regular, pre-market, after hours, overnight).
 - Remaining backtesting requirements.
 - Module structure and testing.
 - Whether gap-up momentum includes ETFs.
