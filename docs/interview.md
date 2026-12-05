@@ -337,3 +337,15 @@ Version 1 or later: not answered.
 > Your proposed milestonesa re accepted. But before goinf to question 24,
 > Explain how the simulated broker will work from a high level pont of view. Does it replicate
 > IBKR or is it a simple simulation with it's own API calls?
+
+## Q24. Should the first minimal app place paper orders, and when?
+
+- Asked: 2026-12-05 10:25 (explained again at 10:30, 10:38 and 10:39)
+- Answered: 2026-12-05 10:41
+- Options: A) keep M0 to M4, first order in M4 (recommended); B) stop at M3; C) add an early
+  bracket order test after M1.
+
+> Ok let's chnge the order. I would like to be able to place a paper trade rapidly. So Move M4
+> directly after M1.
+> Then M2, M3, and later.
+> Where does the broker simulator enter the Milestones?

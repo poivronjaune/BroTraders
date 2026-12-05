@@ -436,15 +436,17 @@ Requested order:
 5. Journal entries.
 6. Later work to be decided.
 
-Accepted milestones:
+Milestones (reordered so that a paper trade can be placed early, and renumbered):
 
-| Milestone | Delivers |
-|---|---|
-| M0 Foundation | Structure, settings, tests, simulated broker, setup page |
-| M1 Portfolio | Account view in the browser, simulated and IBKR paper |
-| M2 Scans | IBKR scanner plus watchlist, filters, saved results |
-| M3 Strategy | Gap-up proposals, no orders yet |
-| M4 Paper trading | Risk checks, approval, bracket orders, journal and notes |
+| Milestone | Delivers | Simulated broker |
+|---|---|---|
+| M0 Foundation | Structure, settings, tests, setup page | Broker interface and a basic account that can be reset |
+| M1 Portfolio | Account view in the browser, simulated and IBKR paper | Cash, positions, orders, profit and loss |
+| M2 Paper trading | Manual trade entry, risk checks, approval, bracket orders, journal and notes | Order filling, brackets, partial fills, rejections, commissions, slippage, sample prices |
+| M3 Scans | IBKR scanner plus watchlist, filters, saved results | Sample and saved scan data |
+| M4 Strategy | Gap-up proposals that use the M2 approval step | Replay of a trading day |
+
+Proposed: trailing stop orders are delivered in M2 with brackets.
 
 Live trading stays disabled until backtesting exists. Trades are recorded in the journal
 automatically from the first order.
