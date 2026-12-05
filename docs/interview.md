@@ -422,3 +422,9 @@ Version 1 or later: not answered.
 > versionning? I think this might be oevrkill)
 >
 > Update this branch with my responses (m0-plan) no need to create a new branch for the moment
+
+## M0 plan follow-up: where version rules belong
+
+- Answered: 2026-12-05 17:09
+
+> I think instructions on version numebr shoul dgo in the PRD not this specific PLAN.

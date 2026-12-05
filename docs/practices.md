@@ -25,8 +25,7 @@ These apply to every task and every branch.
 
 ## Versions
 
-- `major.minor.build`, starting at `0.0.1`.
-- Each merged milestone task increases only the build number.
+Version numbers follow PRD section 18.1.
 
 ## Branches
 

@@ -28,7 +28,7 @@ yet tested: Windows 11 and a live TWS or IB Gateway connection (M1).
 Proposed with D2: a file of exact dependency versions (`requirements-lock.txt`), so that
 installs are repeatable.
 
-## 3. Layout and versions
+## 3. Layout
 
 ```
 pyproject.toml     project settings, dependencies and version
@@ -43,14 +43,8 @@ docs/              PRD, plans, practices, user guide
 Packages for later milestones start empty. `common` (settings, logging) is an addition to the
 module list in PRD 4.1.
 
-### Version numbers
-
-- Format `major.minor.build`, starting at `0.0.1`. No further parts.
-- Each merged milestone task increases only the build number.
-- The version is defined once, in `pyproject.toml`, and shown by the API and web interface.
-- A number is given in merge order. Expected: M0-T1 is `0.0.1`, and each later task adds one.
-- Proposed: minor increases when a whole milestone is accepted (M0 accepted gives `0.1.0`),
-  with build back to 0. Major becomes 1 when live trading is first released.
+Version numbers follow PRD 18.1. Expected in M0: M0-T1 is `0.0.1`, and each later task adds
+one.
 
 ## 4. Tasks
 

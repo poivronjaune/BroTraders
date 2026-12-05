@@ -458,11 +458,18 @@ Branches:
 - A user guide in `docs/user/` lets a new user learn how to use the solution. It is updated
   with each feature.
 - Plans link every task to its milestone and to the feature documented in this PRD.
-- Versions are `major.minor.build`, starting at `0.0.1`. Milestone tasks increase only the
-  build number.
 - The project is BroTraders, the web interface shows "Bro Traders", and the Python package is
   `brotools`. Python 3.13, `pip` and `venv`.
 - Details and the definition of done are in `practices.md`.
+
+### 18.1 Version numbers
+
+- Format `major.minor.build`, starting at `0.0.1`. No further parts.
+- Each merged milestone task increases only the build number.
+- The version is defined once, in `pyproject.toml`, and shown by the API and web interface.
+- A number is given in merge order.
+- Proposed: minor increases when a whole milestone is accepted (M0 accepted gives `0.1.0`),
+  with build back to 0. Major becomes 1 when live trading is first released.
 
 ## 19. Still to define
 
