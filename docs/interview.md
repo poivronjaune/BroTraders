@@ -135,3 +135,20 @@ Still open: which European and Asia-Pacific exchanges come later.
 
 > 5000 USD is good.
 > Balanced id good, daily limts are also good as suggested.
+
+## Q10. How should a trade be protected and closed? Long only, or short selling too?
+
+- Asked: 2026-12-04 22:22
+- Answered: 2026-12-04 22:28
+- Options: A) fixed bracket; B) trailing stop; C) bracket then trail; D) scale out.
+  Recommended: A and B first, then C and D; long only for version 1.
+
+> A and B are my choices, but I really want to have options in the future, so design for C and D
+> eventually.
+> Protective stops at IBKR are a good ideam I don't know this featrue, so we will need to
+> document it properly in the PRD.
+> I want to design for Long and Short, but BY DEFAULT we only trade LONG positions (design
+> should include SHORTING but will not be implemented at first)
+>
+> When I mention implemented later, keep these features in the PRD but in a sections for teh
+> futur so we have as clear as possible requirements for or development process.
