@@ -448,6 +448,9 @@ Milestones (reordered so that a paper trade can be placed early, and renumbered)
 
 Proposed: trailing stop orders are delivered in M2 with brackets.
 
+Simulator work is a separate package in each milestone (S0 to S4), described in
+`simulator.md`.
+
 Live trading stays disabled until backtesting exists. Trades are recorded in the journal
 automatically from the first order.
 

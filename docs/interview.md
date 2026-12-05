@@ -349,3 +349,11 @@ Version 1 or later: not answered.
 > directly after M1.
 > Then M2, M3, and later.
 > Where does the broker simulator enter the Milestones?
+
+## Q24 follow-up. Visibility on the broker simulator
+
+- Answered: 2026-12-05 10:44
+
+> Before accepting this pan, I would like to have more visibility on Broker simulator
+> developmenet and design. Let's make sure in th emilestones we seperate simulator updates as
+> theu come up in the milestones.
