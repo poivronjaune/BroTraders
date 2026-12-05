@@ -92,6 +92,17 @@ References: [Establishing an API connection](https://www.interactivebrokers.com/
 - Proposed: replaceable broker, market data and clock interfaces, with a simulated broker and
   replay of historical data.
 
+### 6.1 Simulated broker (proposed design)
+
+- The platform defines its own broker interface. Two implementations: an IBKR adapter using
+  `ib_async`, and a simulated broker. Configuration selects one.
+- It does not replicate the IBKR API or protocol, and needs no TWS.
+- It keeps cash, positions and orders, fills orders from replayed or sample prices on the
+  platform clock, applies commission and slippage models, and handles parent and child orders.
+- It can be told to produce partial fills, rejections and disconnections for tests.
+- State can be reset to a chosen starting point.
+- Shared tests check that both implementations behave the same where they should.
+
 ## 7. Account view, portfolio and journal
 
 - One account. Amounts in CAD and USD.
@@ -425,9 +436,18 @@ Requested order:
 5. Journal entries.
 6. Later work to be decided.
 
-Proposed, not yet confirmed: add risk checks, approval and paper bracket orders after the
-strategy, and record journal entries automatically from the first order. Live trading stays
-disabled until backtesting exists.
+Accepted milestones:
+
+| Milestone | Delivers |
+|---|---|
+| M0 Foundation | Structure, settings, tests, simulated broker, setup page |
+| M1 Portfolio | Account view in the browser, simulated and IBKR paper |
+| M2 Scans | IBKR scanner plus watchlist, filters, saved results |
+| M3 Strategy | Gap-up proposals, no orders yet |
+| M4 Paper trading | Risk checks, approval, bracket orders, journal and notes |
+
+Live trading stays disabled until backtesting exists. Trades are recorded in the journal
+automatically from the first order.
 
 Branches:
 
@@ -439,7 +459,6 @@ Branches:
 
 - Paid data provider and budget (when it becomes blocking).
 - Testing approach in detail.
-- Whether the first version places paper orders.
 - When the MCP gateway is built.
 - Whether gap-up momentum includes ETFs.
 - Which European and Asia-Pacific exchanges.

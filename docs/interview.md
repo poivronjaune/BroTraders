@@ -329,3 +329,11 @@ Version 1 or later: not answered.
 > (NewStart will be our stable version).
 > We will not use main in the short term.
 > Give you opinion, then we will decide on a plab if you are finished grilling me.
+
+## Q23 follow-up. Proposed milestones M0 to M4
+
+- Answered: 2026-12-05 10:30
+
+> Your proposed milestonesa re accepted. But before goinf to question 24,
+> Explain how the simulated broker will work from a high level pont of view. Does it replicate
+> IBKR or is it a simple simulation with it's own API calls?
