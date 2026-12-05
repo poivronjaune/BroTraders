@@ -268,3 +268,13 @@ ETF question not answered.
   list at 09:30 and proposals at 09:35; save every scan result; exclusion lists.
 
 > C and your suggestions
+
+## Q19. Where should the scanner find candidates? Do you accept the three suggestions?
+
+- Asked: 2026-12-04 23:08
+- Answered: 2026-12-05 09:59
+- Options: A) IBKR scanner only; B) own watchlist; C) both, selectable (recommended);
+  D) full-market scan from a paid provider. Suggestions: refresh during pre-market with a final
+  list at 09:30 and proposals at 09:35; save every scan result; exclusion lists.
+
+> C and your suggestions
