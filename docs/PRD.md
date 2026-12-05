@@ -46,7 +46,7 @@ its own tests, and can run on its own with fake or recorded data.
 
 | Module | Responsibility |
 |---|---|
-| `broker` | IBKR connection, orders, simulated broker |
+| `broker` | Broker interface, IBKR connection, orders, simulated broker (M3) |
 | `data` | Live feeds, historical import, local storage |
 | `calendar` | Sessions, holidays, real and simulated clock |
 | `scanner` | Candidate sources, filters, saved scans |
@@ -88,20 +88,20 @@ References: [Establishing an API connection](https://www.interactivebrokers.com/
 
 ## 6. Offline development and simulation
 
-- Development, testing and simulation must not depend on an exchange being open.
-- Proposed: replaceable broker, market data and clock interfaces, with a simulated broker and
-  replay of historical data.
+- Development, testing and simulation must not depend on an exchange being open. This is met
+  from M3, when the simulator is built.
+- M0 to M2 connect to IBKR paper. TWS or IB Gateway must be running, and paper orders do not
+  fill as they would during market hours when the market is closed.
+- Replaceable broker, market data and clock interfaces from M0, so the simulator can be added
+  without changing the other modules.
+- Proposed: small test stand-ins for the broker in M0 to M2, so risk and order logic can be
+  tested without TWS. These are not the simulator.
 
-### 6.1 Simulated broker (proposed design)
+### 6.1 Simulator (milestone M3)
 
-- The platform defines its own broker interface. Two implementations: an IBKR adapter using
-  `ib_async`, and a simulated broker. Configuration selects one.
-- It does not replicate the IBKR API or protocol, and needs no TWS.
-- It keeps cash, positions and orders, fills orders from replayed or sample prices on the
-  platform clock, applies commission and slippage models, and handles parent and child orders.
-- It can be told to produce partial fills, rejections and disconnections for tests.
-- State can be reset to a chosen starting point.
-- Shared tests check that both implementations behave the same where they should.
+Built after paper trading works. It includes data import with duplicate management, error
+logging, data quality analysis, simulated time and replay of downloaded data. Design in
+`simulator.md`.
 
 ## 7. Account view, portfolio and journal
 
@@ -426,33 +426,21 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 
 Goal: a minimal trading app quickly, then build the rest iteratively.
 
-Requested order:
+Build order:
 
-1. Foundation: project structure, Python tests, and a setup section that updates the
-   configuration files.
-2. Portfolio: account information and its web interface.
-3. Scans.
-4. A first strategy, without backtesting in the first version.
-5. Journal entries.
-6. Later work to be decided.
-
-Milestones (reordered so that a paper trade can be placed early, and renumbered):
-
-| Milestone | Delivers | Simulated broker |
+| Milestone | Delivers | Broker |
 |---|---|---|
-| M0 Foundation | Structure, settings, tests, setup page | Broker interface and a basic account that can be reset |
-| M1 Portfolio | Account view in the browser, simulated and IBKR paper | Cash, positions, orders, profit and loss |
-| M2 Paper trading | Manual trade entry, risk checks, approval, bracket orders, journal and notes | Order filling, brackets, partial fills, rejections, commissions, slippage, sample prices |
-| M3 Scans | IBKR scanner plus watchlist, filters, saved results | Sample and saved scan data |
-| M4 Strategy | Gap-up proposals that use the M2 approval step | Replay of a trading day |
+| M0 Foundation | Project structure, Python tests, settings, setup page, broker interface | Test stand-ins |
+| M1 Portfolio | IBKR connection, account view in the browser, virtual budget | IBKR paper |
+| M2 Paper trading | Manual trade entry, risk checks, approval, bracket orders, journal and notes | IBKR paper |
+| M3 Simulator | Data import, duplicate management, error log, data quality view, simulated time, replay | Simulated |
+| Later | Advanced features: scans, then the gap-up strategy, backtesting and others | |
 
-Proposed: trailing stop orders are delivered in M2 with brackets.
-
-Simulator work is a separate package in each milestone (S0 to S4), described in
-`simulator.md`.
-
-Live trading stays disabled until backtesting exists. Trades are recorded in the journal
-automatically from the first order.
+- The aim is to connect to IBKR and place paper trades first.
+- Proposed: trailing stop orders are delivered in M2 with brackets.
+- Proposed: scans and the gap-up strategy are the first advanced features, in that order.
+- Live trading stays disabled until backtesting exists.
+- Trades are recorded in the journal automatically from the first order.
 
 Branches:
 

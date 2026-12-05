@@ -357,3 +357,22 @@ Version 1 or later: not answered.
 > Before accepting this pan, I would like to have more visibility on Broker simulator
 > developmenet and design. Let's make sure in th emilestones we seperate simulator updates as
 > theu come up in the milestones.
+
+## Q25. What prices should fill orders in the simulator?
+
+- Asked: 2026-12-05 10:44 (explained again at 10:47)
+- Answered: 2026-12-05 10:53
+- Options: A) scripted prices; B) replay of own minute data; C) scripted first, own data later
+  (recommended).
+
+> Ho I see I hadn't thought of it this way.
+> So we will change how we build this.
+> Let's build M0, M1, M2 first so we can connect with IBKR and place paper trades.
+> After this we will build the simulator with an import data feature (the import will manage
+> duplicates and log errors for data anlysis)
+> The simulator will have the following:
+> Import data (with duplicate managent), Simulate time (so we do replays with our downloaded
+> data, data quality analysis so we have visibiliy on bad raw data)
+> After taht we will go in the more advanced features.
+>
+> Update our discussion to reflect this un the PRD and other documents

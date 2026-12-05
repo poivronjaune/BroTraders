@@ -1,6 +1,7 @@
 # Simulated broker: design and development plan
 
-Status: proposed, for review. See PRD sections 6, 12 and 17.
+Status: proposed, for review. Built in milestone M3, after paper trading on IBKR works
+(M0 to M2). See PRD sections 6, 12, 13 and 17.
 
 ## 1. Purpose
 
@@ -18,7 +19,9 @@ its results do not prove how real orders behave.
 | Fill engine | Decides if, when and at what price an order fills |
 | Cost models | Commission and slippage, shared with the rest of the platform |
 | Clock | Real or simulated time, supplied from outside |
-| Price source | Scripted or replayed prices, supplied from outside |
+| Price source | Replayed or scripted prices, supplied from outside |
+| Data import | Loads downloaded data, manages duplicates, logs errors |
+| Quality analysis | Shows where the raw data is bad |
 | Fault injector | Forces partial fills, rejections, delays and disconnections |
 | State store | Saves, loads and resets a session |
 
@@ -54,28 +57,42 @@ All are parameters. Defaults are pessimistic, for one-minute bars.
 - Regular hours only.
 - No order book depth or queue position.
 
-## 6. Development by milestone
+## 6. Data import and quality
 
-Each milestone has a simulator work package, separate from the platform work and on its own
-branch.
+- Source: the configured local folder or, if possible, the GitHub data repositories
+  (PRD section 13.1). Original files are never changed.
+- Take the data date from the `Datetime` column, not the filename.
+- Duplicate management: identify rows by ticker and time. Identical copies are merged.
+  Proposed for copies that differ: keep the one from the latest file date, and log both.
+- Error log, kept for analysis: file, ticker, time, problem and action taken. Problems include
+  unreadable files, duplicates, conflicting copies, missing days, gaps and invalid values.
+- Quality view: coverage by day, ticker and exchange; missing days and minutes; duplicate and
+  conflict counts.
+- Missing bars are reported, never invented.
 
-| Package | Simulator work | Done when |
+## 7. Simulated time and replay
+
+- A simulated clock drives replays of downloaded data, with speed, pause and step.
+- Replays work with the market closed and without TWS.
+
+## 8. Development steps within M3
+
+| Step | Work | Done when |
 |---|---|---|
-| S0 (with M0) | Interface, account ledger, reset, clock, contract tests | An account can be created, read and reset in tests |
-| S1 (with M1) | Positions, orders list, profit and loss, CAD and USD, saved state, scripted example account | The portfolio page works with no TWS |
-| S2 (with M2) | Fill engine, brackets, trailing stop, costs, fault injector, scripted price scenarios | Entry, stop, target, partial fill, rejection and disconnection tests pass |
-| S3 (with M3) | Sample and saved scan results | The scan page works offline |
-| S4 (with M4) | Replay of a historical day with speed, pause and step | A recorded day runs from proposal to journal |
+| S1 | Data import, duplicate management, error log | A month imports, and importing again adds nothing |
+| S2 | Data quality analysis and view | Bad raw data is visible by day and ticker |
+| S3 | Simulated clock and replay | A downloaded day replays with pause, step and speed |
+| S4 | Account ledger, orders, fill engine, brackets, trailing stop, costs, failures | Order scenarios pass their tests |
 
-S3 supplies scanner data. Proposed: it sits behind the data and scanner interfaces and is not
-part of the broker.
+Each step has its own branch. Scripted price paths are used in tests of the fill rules.
 
-## 7. Checking it against IBKR
+## 9. Checking it against IBKR
 
 - The same contract tests run against the simulator and, by hand, the IBKR paper account.
+- Use what was learned from paper trading in M2 to set the simulator's behaviour.
 - Record observed differences. Where the simulator should match, add a test and fix it.
 
-## 8. Safety
+## 10. Safety
 
 - Every screen shows clearly whether the broker is simulated, IBKR paper or live.
 - Simulated trades are kept apart from paper and live trades in the journal.
