@@ -10,14 +10,20 @@ modular and easy to maintain, with modules that can be tested and used on their 
 
 ## 2. Decisions so far
 
-- Fresh start, designed from the requirements sessions.
+- Fresh start, designed from the requirements sessions (see `interview.md`).
 - Existing BroTraders code may be reviewed and borrowed from only if a snag is hit.
 - Development starts with paper trading.
+- Automation is designed to be selectable per strategy. The default session is semi-automated.
+- The user is usually present. Unattended operation comes later, once the app is stable,
+  possibly with phone or other alerts.
+- API orders on Canadian marketplaces are blocked by default, with an override for users
+  not subject to the restriction (for example, non-Canadian residents).
+- Instruments: mainly stocks and ETFs, on multiple exchanges across time zones.
 
-## 3. Open question
+## 3. Open questions
 
-- Level of automation: signals only, semi-automated, fully automated, or selectable
-  per strategy. Also whether the user is at the computer while it trades.
+- Which exchanges and regions.
+- Price range and liquidity preference.
 
 ## 4. Sections to define
 

@@ -1,0 +1,48 @@
+# Requirements interview log
+
+All times are America/Toronto (EST, UTC-05:00). "Asked" times are approximate: they are
+the time of the message that prompted the question. Answers are quoted as typed.
+
+## Q1. What is the starting point?
+
+- Asked: 2026-12-04 21:21
+- Answered: 2026-12-04 21:28
+- Options: A) clean rebuild, salvaging proven parts (recommended); B) refactor BroTraders;
+  C) completely fresh; D) something else.
+
+> I am hesitant between A and B. I would prefer B full refactor. Let's do a fresh start based
+> on this session. We can review later if necessary and grab stuff from the current Brotraders
+> code but only if hit some snags.
+
+Recorded as: fresh start; borrow old code only if a snag is hit.
+
+## Q2. How much should the platform do on its own? Will you be at your computer?
+
+- Asked: 2026-12-04 21:29 (repeated while GitHub access was being set up)
+- Answered: 2026-12-04 21:47
+- Options: A) signals only; B) semi-automated; C) fully automated; D) selectable per strategy.
+  Recommended: design for D, build B first.
+
+> Semi-automated since there are restrictions in Canada for fully automated trading. But I like
+> the idea of designing for D so design for D but when coding and running the app, the default
+> session will be B Semi-Automated. Most of the time I will be at the session, but as teh app
+> gets more stable It will become unattended (we may need to add alerting throught our phone or
+> other method so I can get back to the session when required)
+
+Follow-up from Claude: IBKR's published notice restricts API orders by Canadian residents on
+Canadian marketplaces, whatever the level of automation. Suggested blocking such orders.
+https://www.interactivebrokers.com/docs/web-api/v1/requirements-limitations/canadian-residents-restricted-from-programmatically-trading-canadian-products
+
+## Q3. What do you want to trade? Any price range or liquidity preference?
+
+- Asked: 2026-12-04 21:47
+- Answered: 2026-12-04 21:50
+- Options: A) US stocks and ETFs (recommended); B) US plus Canadian signals only;
+  C) US stocks plus options; D) futures, forex or crypto.
+
+> Suggestion on blocking orders on Canadian marketplaces is accepted, but make sure we can
+> override (for non canadian residents for example).
+> Question 3: Mainly stocks and ETFs, but on multiple exchanges so we can trade overnight on
+> different time zones.
+
+Still open: price range and liquidity preference.
