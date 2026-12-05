@@ -263,7 +263,51 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 [Historical data limitations](https://interactivebrokers.github.io/tws-api/historical_limitations.html),
 [Historical time and sales](https://www.interactivebrokers.com/docs/tws-api/doc/md/historical-ticks)
 
-## 13. Future features (not in the first version)
+## 13. Historical data
+
+- Start with the project's own raw minute data and what IBKR provides. Buy good quality data
+  later; budget to be decided when it becomes a blocking requirement.
+- Every source plugs into the same data interface. Proposed: store data locally so replays and
+  backtests work offline.
+
+### 13.1 Own minute data (optional, low quality)
+
+- Location: https://github.com/MapleFrogStudio, one repository per month, named like
+  `DATA-2026-10`. Covers a few years for some stocks.
+- A filename date is the collection date, for data of an earlier day. A month's repository can
+  therefore hold data from the previous month's last day.
+- Configurable local folder where data is saved or downloaded.
+- Retrieval directly from the GitHub repositories, if possible.
+- The data is raw: it may have missing dates, duplicates and other defects.
+
+Observed in `DATA-2026-10` only (checked 2026-12-04; other months not checked):
+
+- 463 CSV files named `<exchange><part>-YYYY-MM-DD.csv`, about 2.8 GB with Git history.
+- Columns: Datetime, Ticker, Adj Close, Close, High, Low, Open, Volume. `Adj Close` is empty.
+- NASDAQ, NYSE, AMEX, TSX and TSX Venue groups; 5,455 distinct tickers.
+- 23 trading days, 2026-09-30 to 2026-10-30.
+- Regular hours only (09:30 to 15:59). **No pre-market or after-hours data.**
+- A median ticker file entry has bars for about 41% of the 390 session minutes.
+- Data date is 1 to 4 days before the filename date, so some days appear in several files.
+
+Proposed requirements:
+
+- Take the data date from the `Datetime` column, not the filename.
+- Import step: remove duplicates (with a stated rule when copies differ), convert to a compact
+  local format, and report missing days and gaps.
+- Do not invent missing bars.
+- Label every backtest with its data source and quality. On this data, the pre-market volume
+  filter cannot be tested.
+
+### 13.2 IBKR data
+
+Subject to the limits in section 12.2.
+
+### 13.3 Purchased data (later)
+
+Needed for delisted securities and better quality.
+
+## 14. Future features (not in the first version)
 
 | Feature | Requirement |
 |---|---|
@@ -283,9 +327,9 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
-## 14. Still to define
+## 15. Still to define
 
-- Source of historical data for delisted securities.
+- Paid data provider and budget (when it becomes blocking).
 - Data acquisition, historical data and market scanners.
 - Session management (regular, pre-market, after hours, overnight).
 - Remaining backtesting requirements.

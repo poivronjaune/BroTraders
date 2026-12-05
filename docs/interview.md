@@ -225,3 +225,24 @@ ETF question not answered.
 
 > Do ot postpone teh trailing stop loss yet.
 > Question 16: A Approve in advance. but your recommendationis accepted
+
+## Q17. Where should historical data come from? What monthly data budget later?
+
+- Asked: 2026-12-04 22:49
+- Answered: 2026-12-04 22:57
+- Options: A) IBKR only; B) IBKR now, paid provider when backtesting seriously (recommended);
+  C) paid provider from the start; D) free sources only.
+
+> B is my preferred option. But I also have minute historical data for some stocks that cover a
+> few years. They are stored in this account
+> https://github.com/MapleFrogStudio
+> The repos are called DATA-2026-10. One repo per month.
+> The filename is teh date the data was collected for the previous day, so some file for the month
+> contain data from the previous month's last. It can be used for low quality backtests as an
+> optional feature. Make sur to have some parameters so we can enter the path of a folder where
+> the data will saved/downloaded or even if possible retreived directly from the github repo.
+> Only condition it is raw data and may be missing dates, may have duplicates, etc...
+> Eventually we will buy some good quality data, but let's start with our low quality data and
+> what is available on IBKR.
+> Budget for later is not decided yet. We will ook into this later on during design when the issue
+> comes up and becomes a blocking requirement.
