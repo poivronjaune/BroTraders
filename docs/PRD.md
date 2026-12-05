@@ -458,6 +458,10 @@ Branches:
 - A user guide in `docs/user/` lets a new user learn how to use the solution. It is updated
   with each feature.
 - Plans link every task to its milestone and to the feature documented in this PRD.
+- Versions are `major.minor.build`, starting at `0.0.1`. Milestone tasks increase only the
+  build number.
+- The project is BroTraders, the web interface shows "Bro Traders", and the Python package is
+  `brotools`. Python 3.13, `pip` and `venv`.
 - Details and the definition of done are in `practices.md`.
 
 ## 19. Still to define

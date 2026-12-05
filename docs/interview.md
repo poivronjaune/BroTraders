@@ -401,3 +401,24 @@ Version 1 or later: not answered.
 > As we build the tool, make tonsure to have a docs section that will document usage so a new
 > user can learn how to use our solution. I don't want this as after thought but as part of our
 > coding practices/project practices
+
+## M0 plan decisions (D1 to D6) and versioning
+
+- Asked: 2026-12-05 (in the M0 plan, after "Go" at 14:26)
+- Answered: 2026-12-05 17:03
+
+> D1 : 3.13 (if there are no imcompatibilities with ib_async)
+> D2: PIP and venv with TOML config
+> D3: Plain HTML and a little Javascript (CSS is also a good idea on this)
+> D4: Local computer only
+> D5: SHown only on the HTML page
+> D6: I would to use brotools for the pacjage name and keep BroTraders as a more generic project
+> name (the UI can use the Name Bro Traders)
+>
+> Proposed layout is fine
+>
+> Include a version naming scheme using major.minor.build, start with 0.0.1. Then when working
+> on Milestone tasks increase only the build version (should we use a multi-part build
+> versionning? I think this might be oevrkill)
+>
+> Update this branch with my responses (m0-plan) no need to create a new branch for the moment

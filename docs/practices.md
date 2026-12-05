@@ -21,6 +21,12 @@ These apply to every task and every branch.
 - Tests are included and pass.
 - User documentation is updated, or the task states why none is needed.
 - The PRD is updated if a requirement changed.
+- The version number is increased for a milestone task.
+
+## Versions
+
+- `major.minor.build`, starting at `0.0.1`.
+- Each merged milestone task increases only the build number.
 
 ## Branches
 
