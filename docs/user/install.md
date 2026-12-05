@@ -91,6 +91,7 @@ pytest
 |---|---|
 | `py` is not recognized, or no Python 3.13 found | Install Python 3.13, then open a new PowerShell window |
 | `requires a different Python` | Delete the `.venv` folder and repeat step 3 with `py -3.13` |
+| `No module named 'brotools'` | The project is not installed. With `(.venv)` active, run `python -m pip install --no-deps -e .` |
 | `test_version_matches_pyproject` fails | Run `python -m pip install --no-deps -e .` again |
 | Tests in `test_repository.py` are skipped | The folder is not a Git clone, or Git is not installed |
 
