@@ -468,8 +468,8 @@ Branches:
 - Each merged milestone task increases only the build number.
 - The version is defined once, in `pyproject.toml`, and shown by the API and web interface.
 - A number is given in merge order.
-- Proposed: minor increases when a whole milestone is accepted (M0 accepted gives `0.1.0`),
-  with build back to 0. Major becomes 1 when live trading is first released.
+- Minor increases when a whole milestone is accepted (M0 accepted gives `0.1.0`), with build
+  back to 0. Major becomes 1 when live trading is first released (`1.0.0`).
 
 ## 19. Still to define
 

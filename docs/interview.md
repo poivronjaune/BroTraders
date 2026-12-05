@@ -428,3 +428,12 @@ Version 1 or later: not answered.
 - Answered: 2026-12-05 17:09
 
 > I think instructions on version numebr shoul dgo in the PRD not this specific PLAN.
+
+## M0 plan follow-up: milestone and live release version numbers
+
+- Asked: 2026-12-05 17:09
+- Answered: 2026-12-05 17:12
+- Question: accept that finishing a milestone raises the minor number (M0 gives `0.1.0`) and
+  live trading gives `1.0.0`?
+
+> I accept!
