@@ -39,6 +39,32 @@ Reference: [Overnight trading session](https://www.interactivebrokers.com/suppor
 - Proposed: REST for commands and queries, WebSocket for live and replay streams. Network
   access requires authentication and encryption. A trade proposal can be approved only once.
 
+### 4.1 Modules
+
+One repository and one backend program, with separate packages. Each has a clear interface and
+its own tests, and can run on its own with fake or recorded data.
+
+| Module | Responsibility |
+|---|---|
+| `broker` | IBKR connection, orders, simulated broker |
+| `data` | Live feeds, historical import, local storage |
+| `calendar` | Sessions, holidays, real and simulated clock |
+| `scanner` | Candidate sources, filters, saved scans |
+| `strategy` | Definitions, entry and exit building blocks |
+| `risk` | Position sizing, limits, Canadian block, warnings |
+| `trading` | Approvals, order lifecycle, reconciliation |
+| `portfolio` | Account view, virtual budget, currency, commissions |
+| `journal` | Trade records, notes, performance |
+| `backtest` | Replay, slippage, reports |
+| `api` | FastAPI REST and streams |
+| `web` | Separate client using only the API |
+
+- Every order goes through `risk`, with no way around it.
+- Tools: SQLite for orders and journal, Parquet for price history, YAML for strategies and
+  settings, pytest for tests.
+- The web interface is independent: it can be replaced, and other input tools can be added,
+  all using the same public API.
+
 ## 5. IBKR connection and paper trading
 
 - TWS API through TWS or IB Gateway, selected by configuration, using `ib_async` behind the
@@ -375,6 +401,7 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 ## 17. Still to define
 
 - Paid data provider and budget (when it becomes blocking).
-- Module structure and testing.
+- Testing approach in detail.
+- Whether to add an MCP gateway for AI tools, and what it may do.
 - Whether gap-up momentum includes ETFs.
 - Which European and Asia-Pacific exchanges.

@@ -278,3 +278,16 @@ ETF question not answered.
   backtest, replay and paper trading, and use a checklist that warns.
 
 > Ok for C with you recommendations. But as always everything should be parametrized.
+
+## Q21. Do these modules match how you want to work? Is any module missing?
+
+- Asked: 2026-12-05 10:03
+- Answered: 2026-12-05 10:12
+- Options: A) one repository, one backend program with separate packages, separate web client
+  (recommended, with SQLite, Parquet, YAML and pytest); B) several services; C) fewer, larger
+  modules; D) own changes.
+
+> Yes I agree with A.
+> Make sure the Web interface is independant, SO I can replace with other solutions or even add
+> other input tools.
+> Should we consider haveing an MCP Gateway to help AI tools connect?
