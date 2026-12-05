@@ -164,3 +164,19 @@ Still open: which European and Asia-Pacific exchanges come later.
 > Please add references to IBKR documentation in the PRD whenever possible.
 > Question 11: C is my answer. We need to keep these features configurable.
 > Let's set by default the Fixed commission mode, we will change it as needed.
+
+## Q12. Which strategy should we build first? Close the same day, or hold overnight?
+
+- Asked: 2026-12-04 22:33
+- Answered: 2026-12-04 22:40
+- Options: A) gap-up momentum (recommended); B) opening range breakout; C) trend pullback;
+  D) own strategy.
+
+> I comfirm these : net reward-to-risk display and the 10% cost warnin
+> Question 12: Let's eep Gap-up momentum.
+> But slippeage is an important issue, please dig on this also for backtesting.
+> For position close, I would like to make this a parameter in the strategy.
+> This will be an important point. Stratgey definition, must be simple, intercative is possible
+> (minimal coding) and each startgy definition must be saveable.
+> Later we will implement multiple strategies and strategy selection based on market reality
+> (this is an idea not defined yet, but you will hel me define it later on)

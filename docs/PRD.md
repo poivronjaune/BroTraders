@@ -88,8 +88,8 @@ All values are configurable and recorded in the journal.
 - Commission plans and rates are configurable, per market. Default plan: Fixed.
 - Estimate commissions before approval and in backtests.
 - Record IBKR's actual commission after each fill and show net profit and loss.
-- Proposed: show net reward-to-risk on each trade proposal and warn when estimated costs
-  exceed a configurable share of the risk (default 10%).
+- Show net reward-to-risk on each trade proposal and warn when estimated costs exceed a
+  configurable share of the risk (default 10%).
 
 US stock rates as read on 2026-12-04, up to 300,000 shares a month. Rates can change.
 
@@ -160,7 +160,55 @@ the other; behaviour on partial fills; behaviour in each session.
 - https://www.interactivebrokers.com/docs/tws-api/ref/order
 - https://www.interactivebrokers.co.uk/support/faq/content/order-types-times-force-allowed-377201135
 
-## 11. Future features (not in the first version)
+## 11. Trading strategies
+
+- First strategy: gap-up momentum.
+- Definitions are simple, interactive if possible, need minimal coding, and can be saved.
+- When to close a position is a strategy parameter.
+- Proposed: a definition is a validated, versioned file (for example YAML) edited through a
+  form in the web interface. Signal logic lives in tested Python building blocks that the
+  definition selects and configures. The journal records the definition version of each trade.
+- Proposed close options: end of day at a set time, hold overnight, or after a number of days.
+
+## 12. Slippage and backtesting
+
+Slippage is the difference between the expected price and the actual fill price. It is an
+important concern for this platform, in particular for gap-up momentum.
+
+Example: 100 shares with a USD 50 risk. USD 0.05 of slippage on both entry and exit costs
+USD 10, or 20% of the risk, before commissions.
+
+### 12.1 Proposed requirements
+
+- Slippage model is configurable and replaceable, at three levels:
+  1. fixed amount per share or percentage;
+  2. based on the bid/ask spread, with a limit on the share of bar volume that can fill;
+  3. replay of historical bid/ask ticks.
+- Conservative fill rules: if stop and target fall in the same bar, assume the stop filled
+  first; a gap through a stop fills at the available price, not the stop price; a limit order
+  fills only if price trades through it.
+- Report every backtest at several slippage levels (none, 1x, 2x, 3x).
+- Record expected price, order time, fill price and fill time for each order, and use these to
+  calibrate the model.
+- Include estimated slippage in net reward-to-risk and in the cost warning.
+
+### 12.2 Data and testing limits
+
+- IBKR provides no historical data for securities that no longer trade. Backtests on IBKR data
+  alone have survivorship bias. A second data source may be needed.
+- Bars of 30 seconds or less older than six months are not available.
+- Historical bid/ask ticks: last 3 years, up to 1,000 per request, market data subscription
+  required.
+- Historical requests are rate limited (for example 60 requests in 10 minutes for small bars;
+  bid/ask requests count twice). Data must be downloaded once and stored locally.
+- Paper fills are simulated from the top of the book, and stops are always simulated. Paper
+  results do not prove live slippage.
+
+References: [Paper account limitations](https://www.interactivebrokers.com/support/faq/content/limitations-paper-trading-account-35807733),
+[Historical data limitations](https://interactivebrokers.github.io/tws-api/historical_limitations.html),
+[Historical time and sales](https://www.interactivebrokers.com/docs/tws-api/doc/md/historical-ticks)
+
+## 13. Future features (not in the first version)
 
 | Feature | Requirement |
 |---|---|
@@ -173,13 +221,16 @@ the other; behaviour on partial fills; behaviour in each session.
 | Europe and Asia-Pacific | Added after the US |
 | Desktop app | Uses the same backend |
 | Command-line front end | Uses the same backend |
+| Multiple strategies | Several saved strategy definitions in use |
+| Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
-## 12. Still to define
+## 14. Still to define
 
-- Trading strategies.
+- Gap-up momentum rules.
+- Source of historical data for delisted securities.
 - Data acquisition, historical data and market scanners.
 - Session management (regular, pre-market, after hours, overnight).
-- Backtesting.
+- Remaining backtesting requirements.
 - Module structure and testing.
 - Price range and liquidity preference.
 - Which European and Asia-Pacific exchanges.
