@@ -42,7 +42,8 @@ Reference: [Overnight trading session](https://www.interactivebrokers.com/suppor
 ### 4.1 Modules
 
 One repository and one backend program, with separate packages. Each has a clear interface and
-its own tests, and can run on its own with fake or recorded data.
+its own tests, and can run on its own. Recorded and
+simulated data arrive with M3.
 
 | Module | Responsibility |
 |---|---|
@@ -88,14 +89,15 @@ References: [Establishing an API connection](https://www.interactivebrokers.com/
 
 ## 6. Offline development and simulation
 
-- Development, testing and simulation must not depend on an exchange being open. This is met
-  from M3, when the simulator is built.
-- M0 to M2 connect to IBKR paper. TWS or IB Gateway must be running, and paper orders do not
-  fill as they would during market hours when the market is closed.
+- Goal: development, testing and simulation do not depend on an exchange being open. This
+  arrives with the simulator in M3.
+- Short term, M0 to M2 are tested on IBKR paper when markets are open. Testing periods will be
+  adapted once the simulator is available. Weekend and off-hours support is not a priority
+  until the user says it is a problem.
+- M0 to M2 need TWS or IB Gateway running.
 - Replaceable broker, market data and clock interfaces from M0, so the simulator can be added
   without changing the other modules.
-- Proposed: small test stand-ins for the broker in M0 to M2, so risk and order logic can be
-  tested without TWS. These are not the simulator.
+- No broker test stand-ins are needed in the short term.
 
 ### 6.1 Simulator (milestone M3)
 
@@ -430,7 +432,7 @@ Build order:
 
 | Milestone | Delivers | Broker |
 |---|---|---|
-| M0 Foundation | Project structure, Python tests, settings, setup page, broker interface | Test stand-ins |
+| M0 Foundation | Project structure, Python tests, settings, setup page, broker interface | Not connected |
 | M1 Portfolio | IBKR connection, account view in the browser, virtual budget | IBKR paper |
 | M2 Paper trading | Manual trade entry, risk checks, approval, bracket orders, journal and notes | IBKR paper |
 | M3 Simulator | Data import, duplicate management, error log, data quality view, simulated time, replay | Simulated |
@@ -445,7 +447,9 @@ Build order:
 Branches:
 
 - `NewStart` is the stable version. The user manages merges into it.
-- Every change is made on its own clearly named branch.
+- Every change is made on its own clearly named branch, formatted
+  `Fresh/<category>/<branch-name>`. `Fresh` is constant; category is for example `docs` or
+  `feature`.
 - `main` is not used in the short term.
 
 ## 18. Still to define

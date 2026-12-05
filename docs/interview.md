@@ -376,3 +376,18 @@ Version 1 or later: not answered.
 > After taht we will go in the more advanced features.
 >
 > Update our discussion to reflect this un the PRD and other documents
+
+## Q25 follow-up. Test stand-ins and branch names
+
+- Answered: 2026-12-05 10:58
+
+> This is not necssary short term : Test stand-ins: tiny fake broker responses so risk and order
+> logic can be tested without TWS. This isn't the simulator.
+> I will test when markets are open, when the simulator will be available later, then we will
+> adapt our testing periods (do not worry too much about weekend and offhours I will et you know
+> when it becomes a problem)
+> One adjustment for branches, I woul dlike to use this format
+> Fresh/category/branchname (where Fresh is constant, category is docs, featrue, etc...,
+> branchname is what you already do.
+
+("featrue" read as feature.)
