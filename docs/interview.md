@@ -268,3 +268,13 @@ ETF question not answered.
   list at 09:30 and proposals at 09:35; save every scan result; exclusion lists.
 
 > C and your suggestions
+
+## Q20. What should a backtest do first? Should the checklist warn or block?
+
+- Asked: 2026-12-05 09:59
+- Answered: 2026-12-05 10:03
+- Options: A) single run; B) plus visual replay; C) plus validation (recommended); D) plus
+  automatic optimisation. Recommended: build in that order, share strategy code between
+  backtest, replay and paper trading, and use a checklist that warns.
+
+> Ok for C with you recommendations. But as always everything should be parametrized.

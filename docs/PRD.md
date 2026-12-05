@@ -10,6 +10,7 @@ local computer and connected to Interactive Brokers (IBKR). It must be very modu
 to maintain, with modules that can be tested and used on their own.
 
 - Fresh start. Existing BroTraders code is borrowed from only if a snag is hit.
+- General rule: everything that can reasonably be a setting is a parameter.
 
 ## 2. Operating mode
 
@@ -263,6 +264,24 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 [Historical data limitations](https://interactivebrokers.github.io/tws-api/historical_limitations.html),
 [Historical time and sales](https://www.interactivebrokers.com/docs/tws-api/doc/md/historical-ticks)
 
+### 12.3 Backtesting
+
+All values are parameters.
+
+- Build in this order: single run with a report; visual replay of a day on a chart, showing
+  each signal and fill; validation, with comparison of saved runs and a held-back period that
+  is not used for tuning.
+- Backtest, replay and paper trading use the same strategy code.
+- Readiness checklist before a strategy goes to paper trading, and later live. It warns and
+  does not block.
+
+| Check | Starting value |
+|---|---|
+| Trades tested | at least 100 |
+| Profit factor (total gains / total losses), after commissions and 1x slippage | at least 1.3 |
+| Result at 2x slippage | not losing |
+| Maximum drawdown | no more than 15% |
+
 ## 13. Historical data
 
 - Start with the project's own raw minute data and what IBKR provides. Buy good quality data
@@ -349,13 +368,13 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 | Pre-market and after-hours trading | Own order types and wider-spread protection |
 | Overnight trading | Limit orders only; stop protection needs its own design |
 | Full-market scan | Evaluate every stock using a paid data provider |
+| Automatic parameter optimisation | Later, with care, since it can easily fit noise |
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
 ## 17. Still to define
 
 - Paid data provider and budget (when it becomes blocking).
-- Remaining backtesting requirements.
 - Module structure and testing.
 - Whether gap-up momentum includes ETFs.
 - Which European and Asia-Pacific exchanges.
