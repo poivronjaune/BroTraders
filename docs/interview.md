@@ -152,3 +152,15 @@ Still open: which European and Asia-Pacific exchanges come later.
 >
 > When I mention implemented later, keep these features in the PRD but in a sections for teh
 > futur so we have as clear as possible requirements for or development process.
+
+## Q11. How should the platform handle commissions? Which plan is your account on?
+
+- Asked: 2026-12-04 22:28
+- Answered: 2026-12-04 22:33
+- Options: A) model Fixed only; B) model Tiered only; C) configurable plans, estimated before
+  approval and in backtests, actual commission recorded after each fill (recommended);
+  D) record actual commissions only.
+
+> Please add references to IBKR documentation in the PRD whenever possible.
+> Question 11: C is my answer. We need to keep these features configurable.
+> Let's set by default the Fixed commission mode, we will change it as needed.

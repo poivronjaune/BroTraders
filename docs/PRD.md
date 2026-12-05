@@ -18,10 +18,14 @@ to maintain, with modules that can be tested and used on their own.
 - API orders on Canadian marketplaces are blocked by default, with an override for users not
   subject to the restriction (for example, non-Canadian residents).
 
+Reference: [Canadian residents restricted from programmatically trading Canadian products](https://www.interactivebrokers.com/docs/web-api/v1/requirements-limitations/canadian-residents-restricted-from-programmatically-trading-canadian-products)
+
 ## 3. Markets and instruments
 
 - Mainly stocks and ETFs.
 - Design for US, Europe and Asia-Pacific. Build US first, including extended and overnight hours.
+
+Reference: [Overnight trading session](https://www.interactivebrokers.com/support/faq/content/overnight-trading-session-455082053)
 
 ## 4. Architecture and interface
 
@@ -39,6 +43,9 @@ to maintain, with modules that can be tested and used on their own.
 - TWS API through TWS or IB Gateway, selected by configuration, using `ib_async` behind the
   platform's own broker interface.
 - Paper trading is the default. Enabling live trading requires a deliberate step.
+
+References: [Establishing an API connection](https://www.interactivebrokers.com/docs/tws-api/doc/connectivity/establishing-an-api-connection),
+[TWS configuration for API use](https://www.interactivebrokers.com/docs/tws-api/doc/tws-settings/tws-configuration-for-api-use/introduction)
 
 ## 6. Offline development and simulation
 
@@ -76,20 +83,40 @@ All values are configurable and recorded in the journal.
   entry orders, keep protective stops, do not sell automatically.
 - Proposed: store the risk settings on each trade.
 
-## 9. Trade management
+## 9. Commissions
 
-### 9.1 Direction
+- Commission plans and rates are configurable, per market. Default plan: Fixed.
+- Estimate commissions before approval and in backtests.
+- Record IBKR's actual commission after each fill and show net profit and loss.
+- Proposed: show net reward-to-risk on each trade proposal and warn when estimated costs
+  exceed a configurable share of the risk (default 10%).
+
+US stock rates as read on 2026-12-04, up to 300,000 shares a month. Rates can change.
+
+| Plan | Per share | Minimum per order | Maximum per order | Other fees |
+|---|---|---|---|---|
+| Fixed | USD 0.005 | USD 1.00 | 1% of trade value | Regulatory |
+| Tiered | USD 0.0035 | USD 0.35 | 1% of trade value | Regulatory, exchange, clearing |
+
+IBKR states that an order persisting overnight counts as a new order for order minimums.
+
+References: [IBKR Canada stock commissions](https://www.interactivebrokers.ca/en/pricing/commissions-stocks.php),
+[Commission and fees report (API)](https://www.interactivebrokers.com/docs/tws-api/doc/order-management/commission-and-fees-report)
+
+## 10. Trade management
+
+### 10.1 Direction
 
 - Design supports long and short. Only long trades are allowed by default and implemented first.
 
-### 9.2 Exit templates
+### 10.2 Exit templates
 
 Interchangeable, chosen per strategy. R is the amount risked.
 
 - Fixed bracket: entry, stop-loss and profit target (for example 2R).
 - Trailing stop: the stop follows the price in the favourable direction, with no fixed target.
 
-### 9.3 Protective stops held at IBKR
+### 10.3 Protective stops held at IBKR
 
 **What it is.** The exit order is sent to IBKR together with the entry, instead of the Python
 program watching the price and sending an exit later. The working order is then meant to stay
@@ -133,7 +160,7 @@ the other; behaviour on partial fills; behaviour in each session.
 - https://www.interactivebrokers.com/docs/tws-api/ref/order
 - https://www.interactivebrokers.co.uk/support/faq/content/order-types-times-force-allowed-377201135
 
-## 10. Future features (not in the first version)
+## 11. Future features (not in the first version)
 
 | Feature | Requirement |
 |---|---|
@@ -147,9 +174,8 @@ the other; behaviour on partial fills; behaviour in each session.
 | Desktop app | Uses the same backend |
 | Command-line front end | Uses the same backend |
 
-## 11. Still to define
+## 12. Still to define
 
-- Commissions.
 - Trading strategies.
 - Data acquisition, historical data and market scanners.
 - Session management (regular, pre-market, after hours, overnight).
