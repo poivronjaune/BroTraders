@@ -73,3 +73,21 @@ Still open: which European and Asia-Pacific exchanges come later.
 > portfolio budget in paper trading.
 > I will also wnat an interface fo rou platform, I found using the CLI was too clumsy as the only
 > input and control mechanism.
+
+## Q6. What kind of interface do you want? Any preference about writing JavaScript?
+
+- Asked: 2026-12-04 21:59
+- Answered: 2026-12-04 22:09
+- Options: A) local web dashboard in Python (recommended); B) desktop app; C) terminal
+  dashboard; D) quick-prototype tool such as Streamlit.
+
+> I like the web interface but the backend must be totally independant from the web interface.
+> That is a good solution. I do not want to have a heavy front end in HTML, CSS or Javascript,
+> I would prefer that most of the work be done in the backend. FastAPI is fine for this, I don't
+> like Streamlit so don't use it)
+> An example of what I am worried aboit, is replays, must grab data from the backend with APIs
+> or Streamed data (whicever is most appropriate for teh browser capabilities). I also want to be
+> able to eventually (but not now) a desktop app tht could communicate with teh same bacjend, or
+> have multiple front ends running in parallel.
+> I would even consider, deploying my IBKR and backend to a dedicated machine on the network and
+> have multiple browsers connect to it.

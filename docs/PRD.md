@@ -32,10 +32,19 @@ modular and easy to maintain, with modules that can be tested and used on their 
   kept by the platform, separate from the IBKR paper account balance.
 - A user interface is required. The command line must not be the only input and control
   mechanism.
+- Interface: web front end first. FastAPI backend, totally independent of any front end.
+  No Streamlit. The front end stays light and most work happens in the backend.
+- Front ends get all data, including replays, through backend APIs or data streams.
+- Multiple front ends must be able to run in parallel. A desktop app may come later and use
+  the same backend.
+- Possible deployment: IBKR and the backend on a dedicated network machine, with several
+  browsers connecting to it.
+- Proposed approach: REST for commands and queries, WebSocket for live and replay streams.
+  Network access requires authentication and encryption, and each trade proposal can be
+  approved only once, whichever front end sends the approval.
 
 ## 3. Open questions
 
-- Type of user interface.
 - Which European and Asia-Pacific exchanges come later.
 - Price range and liquidity preference.
 
