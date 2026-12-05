@@ -213,3 +213,15 @@ ETF question not answered.
   15:55 ET; C) bracket at 2R, may hold overnight; D) own rules.
 
 > Let's use A, but I would like to be able to ventually implement a trailing stop loss
+
+## Q16. How should you approve a breakout trade?
+
+- Asked: 2026-12-04 22:47
+- Answered: 2026-12-04 22:49
+- Options: A) approve in advance (recommended); B) approve at the breakout; C) approve the
+  watchlist once; D) selectable per strategy. Recommended: A first, designed to allow D, with
+  unfilled orders cancelled at 11:00 ET, armed orders counting toward limits, and full details
+  on each proposal.
+
+> Do ot postpone teh trailing stop loss yet.
+> Question 16: A Approve in advance. but your recommendationis accepted

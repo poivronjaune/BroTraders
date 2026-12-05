@@ -115,6 +115,7 @@ Interchangeable, chosen per strategy. R is the amount risked.
 
 - Fixed bracket: entry, stop-loss and profit target (for example 2R).
 - Trailing stop: the stop follows the price in the favourable direction, with no fixed target.
+- Both are in the first version.
 
 ### 10.3 Protective stops held at IBKR
 
@@ -213,6 +214,17 @@ All values are strategy parameters.
 - Proposed: place the timed exit at IBKR where possible, so closing does not depend on the
   program running. To verify in paper testing.
 
+### 11.4 Trade approval
+
+- First version: approve in advance. After the opening range forms (09:35 ET with the
+  default range), the user reviews each proposal and approves it. The platform places the
+  entry order and its bracket at IBKR, and it fills only if price breaks out.
+- Design so the approval method can be selectable per strategy.
+- Unfilled entry orders are cancelled automatically at 11:00 ET.
+- Armed orders count toward the open position and risk limits.
+- Each proposal shows entry, stop, target, shares, estimated costs, net reward-to-risk and
+  warnings.
+
 ## 12. Slippage and backtesting
 
 Slippage is the difference between the expected price and the actual fill price. It is an
@@ -265,6 +277,7 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 | Desktop app | Uses the same backend |
 | Command-line front end | Uses the same backend |
 | Trailing stop for gap-up momentum | Selectable instead of the 2R bracket |
+| Other approval methods | Approve at the breakout, or approve a watchlist once |
 | Pre-market high breakout trigger | Selectable entry building block |
 | Pullback to VWAP trigger | Selectable entry building block |
 | Multiple strategies | Several saved strategy definitions in use |
@@ -272,7 +285,6 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 
 ## 14. Still to define
 
-- How trade approval works for breakout entries.
 - Source of historical data for delisted securities.
 - Data acquisition, historical data and market scanners.
 - Session management (regular, pre-market, after hours, overnight).
