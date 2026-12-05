@@ -188,6 +188,19 @@ Default values to be tested, not proven settings. All are strategy parameters.
   that was active when a trade was made.
 - Proposed: stocks only, no ETFs, for this strategy.
 
+### 11.2 Gap-up momentum: entry
+
+All values are strategy parameters.
+
+- Trigger: opening range breakout. Buy when price breaks the high of the opening range.
+- Opening range: first 5 minutes by default; choice of 1, 5, 15 or 30.
+- Initial stop: below the opening range low.
+- No new entries after 11:00 ET.
+- One attempt per stock per day.
+- Maximum entry price above the trigger, to avoid chasing a spike. Proposed default: 0.5%
+  above the trigger, using a stop-limit entry order.
+- Position size follows the risk per trade and the maximum position size (section 8).
+
 ## 12. Slippage and backtesting
 
 Slippage is the difference between the expected price and the actual fill price. It is an
@@ -239,12 +252,14 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 | Europe and Asia-Pacific | Added after the US |
 | Desktop app | Uses the same backend |
 | Command-line front end | Uses the same backend |
+| Pre-market high breakout trigger | Selectable entry building block |
+| Pullback to VWAP trigger | Selectable entry building block |
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
 ## 14. Still to define
 
-- Gap-up momentum rules.
+- Gap-up momentum exit and closing rules.
 - Source of historical data for delisted securities.
 - Data acquisition, historical data and market scanners.
 - Session management (regular, pre-market, after hours, overnight).

@@ -194,3 +194,13 @@ Still open: which European and Asia-Pacific exchanges come later.
 > proper warning when too agressive)
 
 ETF question not answered.
+
+## Q14. What should trigger the entry? Do you agree with the three rules?
+
+- Asked: 2026-12-04 22:44
+- Answered: 2026-12-04 22:46
+- Options: A) opening range breakout (recommended); B) pre-market high breakout; C) pullback
+  to VWAP; D) at the open. Recommended rules: no new entries after 11:00 ET, one attempt per
+  stock per day, a maximum entry price above the trigger. B and C could be added later.
+
+> ok for A and I accept your recommendations.
