@@ -124,3 +124,14 @@ Still open: which European and Asia-Pacific exchanges come later.
 > So default should be 1% with a configuration option to change it. The trading journal must keep
 > this setting as it might change between trading sessions. Virtual budget should reset to 5000$
 > (but this should also be a parameter the user can change)
+
+## Q9. What limits should protect the whole account?
+
+- Asked: 2026-12-04 22:20
+- Answered: 2026-12-04 22:22
+- Options: A) tight; B) balanced: 3% daily loss limit, 3 open positions, 40% maximum in one
+  position (recommended); C) aggressive; D) own values. Suggested behaviour at the daily limit:
+  block new entries, cancel unfilled entry orders, keep protective stops, no automatic selling.
+
+> 5000 USD is good.
+> Balanced id good, daily limts are also good as suggested.
