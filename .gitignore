@@ -1,9 +1,14 @@
 # Project specific ignores
-Archive/
-BKUP/
-DATA/
-LOGS/
-TMP/
+# The leading / limits a rule to the repository root. Without it, Windows would
+# also ignore source folders such as src/brotools/data/.
+/Archive/
+/BKUP/
+/DATA/
+/LOGS/
+/TMP/
+
+# Your local settings (the example file is committed)
+/config/settings.yaml
 
 
 # Byte-compiled / optimized / DLL files
