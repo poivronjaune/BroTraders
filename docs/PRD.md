@@ -19,10 +19,16 @@ modular and easy to maintain, with modules that can be tested and used on their 
 - API orders on Canadian marketplaces are blocked by default, with an override for users
   not subject to the restriction (for example, non-Canadian residents).
 - Instruments: mainly stocks and ETFs, on multiple exchanges across time zones.
+- Markets: design for US, Europe and Asia-Pacific. Build US first, including extended and
+  overnight hours.
+- Offline development: most development happens when markets are closed. Development,
+  testing and simulation must not depend on an exchange being open. Proposed approach:
+  replaceable broker, market data and clock interfaces, with a simulated broker and replay
+  of historical data.
 
 ## 3. Open questions
 
-- Which exchanges and regions.
+- Which European and Asia-Pacific exchanges come later.
 - Price range and liquidity preference.
 
 ## 4. Sections to define

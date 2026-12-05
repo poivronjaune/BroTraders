@@ -46,3 +46,18 @@ https://www.interactivebrokers.com/docs/web-api/v1/requirements-limitations/cana
 > different time zones.
 
 Still open: price range and liquidity preference.
+
+## Q4. Which markets do you want to trade, and in what order?
+
+- Asked: 2026-12-04 21:50
+- Answered: 2026-12-04 21:55
+- Options: A) US only, including extended and overnight hours (recommended for version 1);
+  B) US then Europe; C) US, Europe, then Asia-Pacific; D) all from the start.
+  Suggested: design for C, build A first.
+
+> design for C but build A first.
+> I will mostly be developping this during non trading days and timeslots, make sure to keep this
+> in mind in the design and for eventual simulations so we are not blocked by unavailability of
+> an exchange.
+
+Still open: which European and Asia-Pacific exchanges come later.
