@@ -180,3 +180,17 @@ Still open: which European and Asia-Pacific exchanges come later.
 > (minimal coding) and each startgy definition must be saveable.
 > Later we will implement multiple strategies and strategy selection based on market reality
 > (this is an idea not defined yet, but you will hel me define it later on)
+
+## Q13. Which stocks should qualify for the gap-up scan? Include ETFs?
+
+- Asked: 2026-12-04 22:40
+- Answered: 2026-12-04 22:44
+- Options (price / gap / average volume / pre-market volume / spread):
+  A) $10-100, 3%, 1,000,000, 100,000, 0.2%;
+  B) $3-50, 4%, 500,000, 100,000, 0.5% (recommended);
+  C) $1-20, 10%, 200,000, 50,000, 1.5%; D) own values.
+
+> B for default, but as always ranges must be parameters to be changed as the user wants (with
+> proper warning when too agressive)
+
+ETF question not answered.

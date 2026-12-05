@@ -170,6 +170,24 @@ the other; behaviour on partial fills; behaviour in each session.
   definition selects and configures. The journal records the definition version of each trade.
 - Proposed close options: end of day at a set time, hold overnight, or after a number of days.
 
+### 11.1 Gap-up momentum: scan filters
+
+Default values to be tested, not proven settings. All are strategy parameters.
+
+| Filter | Default | Proposed warning when |
+|---|---|---|
+| Share price | USD 3 to 50 | minimum below USD 3 |
+| Minimum gap | 4% | below 2% or 10% and above |
+| Average daily volume | 500,000 or more | below 500,000 |
+| Pre-market volume | 100,000 or more | below 100,000 |
+| Maximum spread | 0.5% | above 0.5% |
+
+- Every range is a parameter the user can change, with a clear warning when a value is too
+  aggressive. This applies to configurable ranges generally.
+- Proposed: warning thresholds are configurable too, and the journal records any warning
+  that was active when a trade was made.
+- Proposed: stocks only, no ETFs, for this strategy.
+
 ## 12. Slippage and backtesting
 
 Slippage is the difference between the expected price and the actual fill price. It is an
@@ -232,5 +250,5 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 - Session management (regular, pre-market, after hours, overnight).
 - Remaining backtesting requirements.
 - Module structure and testing.
-- Price range and liquidity preference.
+- Whether gap-up momentum includes ETFs.
 - Which European and Asia-Pacific exchanges.
