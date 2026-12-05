@@ -391,3 +391,13 @@ Version 1 or later: not answered.
 > branchname is what you already do.
 
 ("featrue" read as feature.)
+
+## Planning requirements (before the M0 plan)
+
+- Prompted by: how the task plan is produced (asked by the user 2026-12-05 11:00)
+- Answered: 2026-12-05 11:11
+
+> I want the plan to always link tasks with the Milestone reference and feature documented.
+> As we build the tool, make tonsure to have a docs section that will document usage so a new
+> user can learn how to use our solution. I don't want this as after thought but as part of our
+> coding practices/project practices

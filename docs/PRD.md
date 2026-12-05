@@ -452,7 +452,15 @@ Branches:
   `feature`.
 - `main` is not used in the short term.
 
-## 18. Still to define
+## 18. Project practices and documentation
+
+- Documentation is part of coding and project practice, not an afterthought.
+- A user guide in `docs/user/` lets a new user learn how to use the solution. It is updated
+  with each feature.
+- Plans link every task to its milestone and to the feature documented in this PRD.
+- Details and the definition of done are in `practices.md`.
+
+## 19. Still to define
 
 - Paid data provider and budget (when it becomes blocking).
 - Testing approach in detail.
