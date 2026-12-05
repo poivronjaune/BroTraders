@@ -1,6 +1,6 @@
 # Plan: M0 Foundation
 
-Status: proposed, for review. No code is written until this plan is accepted.
+Status: accepted on 2026-12-05. Tasks are built and tested one at a time.
 
 ## 1. Outcome
 

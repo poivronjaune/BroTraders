@@ -444,3 +444,13 @@ Version 1 or later: not answered.
 
 > Can you add a new rule, when naming branches I would like to see the the Milestoen and Task id
 > inthe banch name for that task
+
+## Start of M0 coding
+
+- Answered: 2026-12-05 17:20
+
+> We have finished planning the tasks for Milestone 0
+> Let's build it so I can download it, install and test it.
+> Code only one task at a time, we will go through them one by one as I test each
+>
+> Ask for acces to github again So i can confirm.
