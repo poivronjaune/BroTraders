@@ -91,3 +91,25 @@ Still open: which European and Asia-Pacific exchanges come later.
 > have multiple front ends running in parallel.
 > I would even consider, deploying my IBKR and backend to a dedicated machine on the network and
 > have multiple browsers connect to it.
+
+## Q6 addendum
+
+- Answered: 2026-12-04 22:16
+
+> For question 6, keep a note that a command line CLI could also be developped later. So backend
+> services must not supply fornt end features.
+
+## Q7. What must the account view show? More than one account, or both CAD and USD?
+
+- Asked: 2026-12-04 22:09
+- Answered: 2026-12-04 22:16
+- Options: A) essentials; B) essentials plus risk (recommended for version 1);
+  C) B plus performance; D) own list.
+
+> B on the main screen, with C as a separate performance page. Yes we will keep a trading log
+> with some way of adding notes so we can leanr for our past. Only one account is required, but
+> CAD and USD would be required. Maybe also add a projected conversion ratio for CAD to USD and
+> ISD to CAD based on the days rates (no need for real time rates, rates at the time of display
+> is sufficient)
+
+("ISD" read as USD.)

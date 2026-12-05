@@ -42,6 +42,22 @@ modular and easy to maintain, with modules that can be tested and used on their 
 - Proposed approach: REST for commands and queries, WebSocket for live and replay streams.
   Network access requires authentication and encryption, and each trade proposal can be
   approved only once, whichever front end sends the approval.
+- A command-line front end may also be developed later. Backend services must not provide
+  front-end features.
+
+### Account view
+
+- One account only. Amounts in both CAD and USD.
+- Show CAD to USD and USD to CAD conversion rates, with projected converted amounts. Rates
+  taken at the time of display are sufficient; real-time rates are not required.
+- Main screen: net liquidation value, cash, buying power, open positions, working orders,
+  today's profit and loss, virtual budget used and available, risk per position (distance to
+  stop), total open risk, daily loss limit status, commissions and net profit and loss.
+- Separate performance page: trade history, equity curve, win rate, average win and loss,
+  drawdown and results by strategy.
+- Trading log with notes on trades, for learning from past trades.
+- Proposed: record the data the performance page needs from the first version, and show the
+  time of each exchange rate (last known rate when offline).
 
 ## 3. Open questions
 
