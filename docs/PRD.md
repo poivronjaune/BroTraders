@@ -42,11 +42,12 @@ Reference: [Overnight trading session](https://www.interactivebrokers.com/suppor
 ### 4.1 Modules
 
 One repository and one backend program, with separate packages. Each has a clear interface and
-its own tests, and can run on its own with fake or recorded data.
+its own tests, and can run on its own. Recorded and
+simulated data arrive with M3.
 
 | Module | Responsibility |
 |---|---|
-| `broker` | IBKR connection, orders, simulated broker |
+| `broker` | Broker interface, IBKR connection, orders, simulated broker (M3) |
 | `data` | Live feeds, historical import, local storage |
 | `calendar` | Sessions, holidays, real and simulated clock |
 | `scanner` | Candidate sources, filters, saved scans |
@@ -88,9 +89,21 @@ References: [Establishing an API connection](https://www.interactivebrokers.com/
 
 ## 6. Offline development and simulation
 
-- Development, testing and simulation must not depend on an exchange being open.
-- Proposed: replaceable broker, market data and clock interfaces, with a simulated broker and
-  replay of historical data.
+- Goal: development, testing and simulation do not depend on an exchange being open. This
+  arrives with the simulator in M3.
+- Short term, M0 to M2 are tested on IBKR paper when markets are open. Testing periods will be
+  adapted once the simulator is available. Weekend and off-hours support is not a priority
+  until the user says it is a problem.
+- M0 to M2 need TWS or IB Gateway running.
+- Replaceable broker, market data and clock interfaces from M0, so the simulator can be added
+  without changing the other modules.
+- No broker test stand-ins are needed in the short term.
+
+### 6.1 Simulator (milestone M3)
+
+Built after paper trading works. It includes data import with duplicate management, error
+logging, data quality analysis, simulated time and replay of downloaded data. Design in
+`simulator.md`.
 
 ## 7. Account view, portfolio and journal
 
@@ -411,10 +424,38 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
-## 17. Still to define
+## 17. Build order and workflow
+
+Goal: a minimal trading app quickly, then build the rest iteratively.
+
+Build order:
+
+| Milestone | Delivers | Broker |
+|---|---|---|
+| M0 Foundation | Project structure, Python tests, settings, setup page, broker interface | Not connected |
+| M1 Portfolio | IBKR connection, account view in the browser, virtual budget | IBKR paper |
+| M2 Paper trading | Manual trade entry, risk checks, approval, bracket orders, journal and notes | IBKR paper |
+| M3 Simulator | Data import, duplicate management, error log, data quality view, simulated time, replay | Simulated |
+| Later | Advanced features: scans, then the gap-up strategy, backtesting and others | |
+
+- The aim is to connect to IBKR and place paper trades first.
+- Proposed: trailing stop orders are delivered in M2 with brackets.
+- Proposed: scans and the gap-up strategy are the first advanced features, in that order.
+- Live trading stays disabled until backtesting exists.
+- Trades are recorded in the journal automatically from the first order.
+
+Branches:
+
+- `NewStart` is the stable version. The user manages merges into it.
+- Every change is made on its own clearly named branch, formatted
+  `Fresh/<category>/<branch-name>`. `Fresh` is constant; category is for example `docs` or
+  `feature`.
+- `main` is not used in the short term.
+
+## 18. Still to define
 
 - Paid data provider and budget (when it becomes blocking).
 - Testing approach in detail.
-- Build order, including when the MCP gateway is built.
+- When the MCP gateway is built.
 - Whether gap-up momentum includes ETFs.
 - Which European and Asia-Pacific exchanges.

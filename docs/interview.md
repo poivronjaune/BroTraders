@@ -305,3 +305,89 @@ ETF question not answered.
 > Risk override must not be available in the MCP Server I agree.
 
 Version 1 or later: not answered.
+
+## Q23. In what order should we build it?
+
+- Asked: 2026-12-05 10:16
+- Answered: 2026-12-05 10:25
+- Options: A) trading first; B) research first; C) thin end-to-end slice (recommended); D) own
+  order. Also asked about building MCP after the core platform.
+
+> I would prefer strating with the portfolio where we can view our account information and
+> corresponding Web interface.
+> Then going to scans
+> Then implementing a strategy (without backtest in first version)
+> And journal entries
+>
+> After that we can decide later.
+> I think the foundation is necessary for project sturcture and python tests, I would also want a
+> setup section that updates our config files.
+> What do think?
+> I would like to rapidely get a minimal trading app, then we can build iterativey the rest.
+>
+> Also I wish to have clear branches for every changes so I can manage merging into NewStart
+> (NewStart will be our stable version).
+> We will not use main in the short term.
+> Give you opinion, then we will decide on a plab if you are finished grilling me.
+
+## Q23 follow-up. Proposed milestones M0 to M4
+
+- Answered: 2026-12-05 10:30
+
+> Your proposed milestonesa re accepted. But before goinf to question 24,
+> Explain how the simulated broker will work from a high level pont of view. Does it replicate
+> IBKR or is it a simple simulation with it's own API calls?
+
+## Q24. Should the first minimal app place paper orders, and when?
+
+- Asked: 2026-12-05 10:25 (explained again at 10:30, 10:38 and 10:39)
+- Answered: 2026-12-05 10:41
+- Options: A) keep M0 to M4, first order in M4 (recommended); B) stop at M3; C) add an early
+  bracket order test after M1.
+
+> Ok let's chnge the order. I would like to be able to place a paper trade rapidly. So Move M4
+> directly after M1.
+> Then M2, M3, and later.
+> Where does the broker simulator enter the Milestones?
+
+## Q24 follow-up. Visibility on the broker simulator
+
+- Answered: 2026-12-05 10:44
+
+> Before accepting this pan, I would like to have more visibility on Broker simulator
+> developmenet and design. Let's make sure in th emilestones we seperate simulator updates as
+> theu come up in the milestones.
+
+## Q25. What prices should fill orders in the simulator?
+
+- Asked: 2026-12-05 10:44 (explained again at 10:47)
+- Answered: 2026-12-05 10:53
+- Options: A) scripted prices; B) replay of own minute data; C) scripted first, own data later
+  (recommended).
+
+> Ho I see I hadn't thought of it this way.
+> So we will change how we build this.
+> Let's build M0, M1, M2 first so we can connect with IBKR and place paper trades.
+> After this we will build the simulator with an import data feature (the import will manage
+> duplicates and log errors for data anlysis)
+> The simulator will have the following:
+> Import data (with duplicate managent), Simulate time (so we do replays with our downloaded
+> data, data quality analysis so we have visibiliy on bad raw data)
+> After taht we will go in the more advanced features.
+>
+> Update our discussion to reflect this un the PRD and other documents
+
+## Q25 follow-up. Test stand-ins and branch names
+
+- Answered: 2026-12-05 10:58
+
+> This is not necssary short term : Test stand-ins: tiny fake broker responses so risk and order
+> logic can be tested without TWS. This isn't the simulator.
+> I will test when markets are open, when the simulator will be available later, then we will
+> adapt our testing periods (do not worry too much about weekend and offhours I will et you know
+> when it becomes a problem)
+> One adjustment for branches, I woul dlike to use this format
+> Fresh/category/branchname (where Fresh is constant, category is docs, featrue, etc...,
+> branchname is what you already do.
+
+("featrue" read as feature.)
