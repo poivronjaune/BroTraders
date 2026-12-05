@@ -450,6 +450,9 @@ Branches:
 - Every change is made on its own clearly named branch, formatted
   `Fresh/<category>/<branch-name>`. `Fresh` is constant; category is for example `docs` or
   `feature`.
+- A branch for a milestone task includes the milestone and task ID:
+  `Fresh/<category>/<milestone>-<task>-<short-name>`, for example
+  `Fresh/feature/M0-T1-project-structure`.
 - `main` is not used in the short term.
 
 ## 18. Project practices and documentation

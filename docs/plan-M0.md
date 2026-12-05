@@ -51,7 +51,7 @@ one.
 ### M0-T1 Project structure and tests
 
 - **PRD:** 4.1 Modules; 18 Project practices
-- **Branch:** `Fresh/feature/project-structure`
+- **Branch:** `Fresh/feature/M0-T1-project-structure`
 - **Depends on:** this plan
 - **Scope:** layout above, `pyproject.toml` with version `0.0.1`, `venv` setup, pytest,
   `.gitignore` update.
@@ -66,7 +66,7 @@ one.
 
 - **PRD:** 1 (everything is a parameter); 2 Operating mode; 5 IBKR connection; 8 Risk
   management; 9 Commissions; 13.1 data folder
-- **Branch:** `Fresh/feature/settings`
+- **Branch:** `Fresh/feature/M0-T2-settings`
 - **Depends on:** M0-T1
 - **Scope:** YAML settings, validation, defaults, warnings for aggressive values.
 
@@ -92,7 +92,7 @@ one.
 ### M0-T3 Logging and settings history
 
 - **PRD:** 2 (override is logged, agreed in the interview); 8 (settings are recorded)
-- **Branch:** `Fresh/feature/logging`
+- **Branch:** `Fresh/feature/M0-T3-logging`
 - **Depends on:** M0-T2
 - **Scope:** application log; history of each settings change (time, old value, new value);
   warning when the Canadian override is active. The trade journal itself is M2.
@@ -103,7 +103,7 @@ one.
 ### M0-T4 Broker interface and clock
 
 - **PRD:** 5 IBKR connection; 6 Offline development (replaceable interfaces)
-- **Branch:** `Fresh/feature/broker-interface`
+- **Branch:** `Fresh/feature/M0-T4-broker-interface`
 - **Depends on:** M0-T1
 - **Scope:** definitions of account, position and order data; broker operations; clock
   interface with a real clock. No IBKR code, simulator or test stand-ins.
@@ -114,7 +114,7 @@ one.
 ### M0-T5 Backend API
 
 - **PRD:** 4 Architecture and interface
-- **Branch:** `Fresh/feature/api-skeleton`
+- **Branch:** `Fresh/feature/M0-T5-api-skeleton`
 - **Depends on:** M0-T2, M0-T3
 - **Scope:** FastAPI service with status (including version), read settings and update settings. Listens on this
   computer only. Accepts changes only from the configured web client origin, so another web
@@ -127,7 +127,7 @@ one.
 ### M0-T6 Web setup page
 
 - **PRD:** 4 (independent, light web client); 17 (setup section in the foundation)
-- **Branch:** `Fresh/feature/web-setup`
+- **Branch:** `Fresh/feature/M0-T6-web-setup`
 - **Depends on:** M0-T5
 - **Scope:** page titled "Bro Traders", styled with CSS, that shows and updates settings
   through the public API only, with warnings, the account mode and the version clearly shown.

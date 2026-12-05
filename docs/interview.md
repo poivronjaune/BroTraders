@@ -437,3 +437,10 @@ Version 1 or later: not answered.
   live trading gives `1.0.0`?
 
 > I accept!
+
+## Branch naming rule: milestone and task ID
+
+- Answered: 2026-12-05 17:14
+
+> Can you add a new rule, when naming branches I would like to see the the Milestoen and Task id
+> inthe banch name for that task

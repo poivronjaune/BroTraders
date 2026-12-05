@@ -30,5 +30,7 @@ Version numbers follow PRD section 18.1.
 ## Branches
 
 - Named `Fresh/<category>/<branch-name>`.
+- For a milestone task, the branch name starts with the milestone and task ID, for example
+  `Fresh/feature/M0-T1-project-structure`.
 - `NewStart` is the stable version. The user manages merges into it.
 - `main` is not used in the short term.
