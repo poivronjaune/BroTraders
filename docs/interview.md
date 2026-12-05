@@ -305,3 +305,27 @@ ETF question not answered.
 > Risk override must not be available in the MCP Server I agree.
 
 Version 1 or later: not answered.
+
+## Q23. In what order should we build it?
+
+- Asked: 2026-12-05 10:16
+- Answered: 2026-12-05 10:25
+- Options: A) trading first; B) research first; C) thin end-to-end slice (recommended); D) own
+  order. Also asked about building MCP after the core platform.
+
+> I would prefer strating with the portfolio where we can view our account information and
+> corresponding Web interface.
+> Then going to scans
+> Then implementing a strategy (without backtest in first version)
+> And journal entries
+>
+> After that we can decide later.
+> I think the foundation is necessary for project sturcture and python tests, I would also want a
+> setup section that updates our config files.
+> What do think?
+> I would like to rapidely get a minimal trading app, then we can build iterativey the rest.
+>
+> Also I wish to have clear branches for every changes so I can manage merging into NewStart
+> (NewStart will be our stable version).
+> We will not use main in the short term.
+> Give you opinion, then we will decide on a plab if you are finished grilling me.

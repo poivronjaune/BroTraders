@@ -411,10 +411,35 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
-## 17. Still to define
+## 17. Build order and workflow
+
+Goal: a minimal trading app quickly, then build the rest iteratively.
+
+Requested order:
+
+1. Foundation: project structure, Python tests, and a setup section that updates the
+   configuration files.
+2. Portfolio: account information and its web interface.
+3. Scans.
+4. A first strategy, without backtesting in the first version.
+5. Journal entries.
+6. Later work to be decided.
+
+Proposed, not yet confirmed: add risk checks, approval and paper bracket orders after the
+strategy, and record journal entries automatically from the first order. Live trading stays
+disabled until backtesting exists.
+
+Branches:
+
+- `NewStart` is the stable version. The user manages merges into it.
+- Every change is made on its own clearly named branch.
+- `main` is not used in the short term.
+
+## 18. Still to define
 
 - Paid data provider and budget (when it becomes blocking).
 - Testing approach in detail.
-- Build order, including when the MCP gateway is built.
+- Whether the first version places paper orders.
+- When the MCP gateway is built.
 - Whether gap-up momentum includes ETFs.
 - Which European and Asia-Pacific exchanges.
