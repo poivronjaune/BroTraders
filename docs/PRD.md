@@ -317,7 +317,19 @@ Needed for delisted securities and better quality.
 
 Reference: [Order types allowed overnight](https://www.interactivebrokers.co.uk/support/faq/content/order-types-times-force-allowed-377201135)
 
-## 15. Future features (not in the first version)
+## 15. Market scanners
+
+- Two candidate sources, selectable and combinable: the IBKR scanner and a user watchlist.
+  The same strategy filters apply to both.
+- Refresh the scan during pre-market, with a final list at 09:30 ET and proposals at 09:35 ET.
+- Save every scan result, to replay any morning offline and build a history.
+- Exclusion lists: symbols never wanted, and Canadian-listed stocks in live API trading.
+- IBKR limits: at most 50 results per scan code and 10 API scans active at once. Scanner
+  results carry no market data, so prices and volumes are requested separately.
+
+Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-api/market_scanners.html)
+
+## 16. Future features (not in the first version)
 
 | Feature | Requirement |
 |---|---|
@@ -336,13 +348,13 @@ Reference: [Order types allowed overnight](https://www.interactivebrokers.co.uk/
 | Pullback to VWAP trigger | Selectable entry building block |
 | Pre-market and after-hours trading | Own order types and wider-spread protection |
 | Overnight trading | Limit orders only; stop protection needs its own design |
+| Full-market scan | Evaluate every stock using a paid data provider |
 | Multiple strategies | Several saved strategy definitions in use |
 | Strategy selection by market conditions | Idea not yet defined; to be defined together later |
 
-## 16. Still to define
+## 17. Still to define
 
 - Paid data provider and budget (when it becomes blocking).
-- Data acquisition, historical data and market scanners.
 - Remaining backtesting requirements.
 - Module structure and testing.
 - Whether gap-up momentum includes ETFs.
