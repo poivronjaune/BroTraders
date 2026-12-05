@@ -450,6 +450,9 @@ Branches:
 - Every change is made on its own clearly named branch, formatted
   `Fresh/<category>/<branch-name>`. `Fresh` is constant; category is for example `docs` or
   `feature`.
+- A branch for a milestone task includes the milestone and task ID:
+  `Fresh/<category>/<milestone>-<task>-<short-name>`, for example
+  `Fresh/feature/M0-T1-project-structure`.
 - `main` is not used in the short term.
 
 ## 18. Project practices and documentation
@@ -458,7 +461,18 @@ Branches:
 - A user guide in `docs/user/` lets a new user learn how to use the solution. It is updated
   with each feature.
 - Plans link every task to its milestone and to the feature documented in this PRD.
+- The project is BroTraders, the web interface shows "Bro Traders", and the Python package is
+  `brotools`. Python 3.13, `pip` and `venv`.
 - Details and the definition of done are in `practices.md`.
+
+### 18.1 Version numbers
+
+- Format `major.minor.build`, starting at `0.0.1`. No further parts.
+- Each merged milestone task increases only the build number.
+- The version is defined once, in `pyproject.toml`, and shown by the API and web interface.
+- A number is given in merge order.
+- Minor increases when a whole milestone is accepted (M0 accepted gives `0.1.0`), with build
+  back to 0. Major becomes 1 when live trading is first released (`1.0.0`).
 
 ## 19. Still to define
 
