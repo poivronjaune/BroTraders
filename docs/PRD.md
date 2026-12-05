@@ -201,6 +201,18 @@ All values are strategy parameters.
   above the trigger, using a stop-limit entry order.
 - Position size follows the risk per trade and the maximum position size (section 8).
 
+### 11.3 Gap-up momentum: exit
+
+All values are strategy parameters.
+
+- Default: bracket with a profit target at 2R and the stop below the opening range low.
+- Close any open position at 15:55 ET if neither has filled.
+- A trailing stop must be selectable eventually for this strategy (see the exit templates in
+  section 10.2).
+- Proposed: follow the exchange calendar, so early-close days move the closing time.
+- Proposed: place the timed exit at IBKR where possible, so closing does not depend on the
+  program running. To verify in paper testing.
+
 ## 12. Slippage and backtesting
 
 Slippage is the difference between the expected price and the actual fill price. It is an
@@ -252,6 +264,7 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 | Europe and Asia-Pacific | Added after the US |
 | Desktop app | Uses the same backend |
 | Command-line front end | Uses the same backend |
+| Trailing stop for gap-up momentum | Selectable instead of the 2R bracket |
 | Pre-market high breakout trigger | Selectable entry building block |
 | Pullback to VWAP trigger | Selectable entry building block |
 | Multiple strategies | Several saved strategy definitions in use |
@@ -259,7 +272,7 @@ References: [Paper account limitations](https://www.interactivebrokers.com/suppo
 
 ## 14. Still to define
 
-- Gap-up momentum exit and closing rules.
+- How trade approval works for breakout entries.
 - Source of historical data for delisted securities.
 - Data acquisition, historical data and market scanners.
 - Session management (regular, pre-market, after hours, overnight).

@@ -204,3 +204,12 @@ ETF question not answered.
   stock per day, a maximum entry price above the trigger. B and C could be added later.
 
 > ok for A and I accept your recommendations.
+
+## Q15. How should a gap-up trade exit by default?
+
+- Asked: 2026-12-04 22:46
+- Answered: 2026-12-04 22:47
+- Options: A) bracket at 2R, close at 15:55 ET (recommended); B) trailing stop, close at
+  15:55 ET; C) bracket at 2R, may hold overnight; D) own rules.
+
+> Let's use A, but I would like to be able to ventually implement a trailing stop loss
