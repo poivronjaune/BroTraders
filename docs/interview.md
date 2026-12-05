@@ -61,3 +61,15 @@ Still open: price range and liquidity preference.
 > an exchange.
 
 Still open: which European and Asia-Pacific exchanges come later.
+
+## Q5. How should the platform connect to IBKR?
+
+- Asked: 2026-12-04 21:55
+- Answered: 2026-12-04 21:59
+- Options: A) TWS API through TWS; B) TWS API through IB Gateway; C) both, selected by
+  configuration (recommended, with ib_async and paper by default); D) Web API (Client Portal).
+
+> I agree with C, ib_async and paper trading by default. Also make sure we can reset our
+> portfolio budget in paper trading.
+> I will also wnat an interface fo rou platform, I found using the CLI was too clumsy as the only
+> input and control mechanism.

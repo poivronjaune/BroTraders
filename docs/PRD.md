@@ -25,9 +25,17 @@ modular and easy to maintain, with modules that can be tested and used on their 
   testing and simulation must not depend on an exchange being open. Proposed approach:
   replaceable broker, market data and clock interfaces, with a simulated broker and replay
   of historical data.
+- IBKR connection: TWS API through TWS or IB Gateway, selected by configuration, using
+  `ib_async` behind the platform's own broker interface.
+- Paper trading is the default. Enabling live trading requires a deliberate step.
+- The paper trading portfolio budget must be resettable. Proposed approach: a virtual budget
+  kept by the platform, separate from the IBKR paper account balance.
+- A user interface is required. The command line must not be the only input and control
+  mechanism.
 
 ## 3. Open questions
 
+- Type of user interface.
 - Which European and Asia-Pacific exchanges come later.
 - Price range and liquidity preference.
 
