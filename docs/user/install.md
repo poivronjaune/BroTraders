@@ -30,7 +30,7 @@ git switch NewStart
 To test a task before it is merged, switch to its branch instead of `NewStart`, for example:
 
 ```powershell
-git switch Fresh/feature/M0-T1-project-structure
+git switch Fresh/feature/M0-T2-settings
 ```
 
 ## 3. Create the virtual environment
@@ -66,7 +66,7 @@ the project itself.
 pytest
 ```
 
-All tests should pass, with no failures or errors.
+All tests should pass, with no failures or errors. Next, see [Settings](settings.md).
 
 Check the installed version:
 
@@ -76,7 +76,8 @@ python -c "import brotools; print(brotools.__version__)"
 
 ## Update later
 
-With the virtual environment active, in the `BroTraders` folder:
+With the virtual environment active, in the `BroTraders` folder. To move to another branch,
+run `git fetch` and `git switch <branch>` in place of `git pull`.
 
 ```powershell
 git pull

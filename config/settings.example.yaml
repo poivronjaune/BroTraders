@@ -1,0 +1,40 @@
+# BroTraders settings. See docs/user/settings.md.
+#
+# Copy this file to settings.yaml (same folder) and edit the copy.
+# The values below are the defaults. A line you delete keeps its default.
+# Percentages are written as numbers: 1 means 1%.
+
+account:
+  mode: paper                   # only "paper" is accepted for now
+  virtual_budget_usd: 5000
+
+connection:
+  application: tws              # tws or gateway
+  host: 127.0.0.1               # this computer
+  tws_port: 7497                # TWS paper trading
+  gateway_port: 4002            # IB Gateway paper trading
+
+risk:
+  risk_per_trade_pct: 1         # loss if the stop is hit; warns above 2
+  daily_loss_limit_pct: 3       # warns above 6
+  max_open_positions: 3         # warns above 5
+  max_position_pct: 40          # share of the budget; warns above 50
+
+commissions:
+  plan: fixed                   # fixed or tiered
+  cost_warning_pct_of_risk: 10  # warn when costs exceed this share of the risk
+  us:                           # rates read on 2026-12-04; they can change
+    fixed:
+      per_share_usd: 0.005
+      min_per_order_usd: 1.00
+      max_pct_of_trade: 1
+    tiered:
+      per_share_usd: 0.0035
+      min_per_order_usd: 0.35
+      max_pct_of_trade: 1
+
+canada:
+  block_api_orders: true        # false only if the restriction does not apply to you
+
+data:
+  folder: DATA                  # relative to the project folder, or a full path

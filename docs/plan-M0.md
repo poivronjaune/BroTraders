@@ -82,7 +82,7 @@ one.
 | Canadian marketplace block | on |
 | Data folder | local path |
 
-- **Proposed warnings:** risk per trade above 2%, daily loss limit above 6%, more than 5 open
+- **Warnings (confirmed 2026-12-05):** risk per trade above 2%, daily loss limit above 6%, more than 5 open
   positions, more than 50% in one position.
 - **Done when:** defaults load; invalid values are rejected with a clear message; aggressive
   values load with a warning.

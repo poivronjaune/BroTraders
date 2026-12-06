@@ -4,13 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "brotools"
-version = "0.0.1"
+version = "0.0.2"
 description = "BroTraders: algorithmic trading platform for Interactive Brokers"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 # Other libraries are added by the task that first needs them.
 dependencies = [
     "ib_async>=3.0,<4",
+    "pydantic>=2.12,<3",
+    "pyyaml>=6.0,<7",
 ]
 
 [project.optional-dependencies]

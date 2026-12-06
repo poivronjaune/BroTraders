@@ -131,6 +131,15 @@ All values are configurable and recorded in the journal.
 | Maximum in one position | 40% ($2,000) |
 
 - The virtual budget is kept by the platform for paper trading and can be reset.
+- A value above these limits is accepted with a warning. The limits are fixed for now.
+
+| Warn when | Limit |
+|---|---|
+| Risk per trade is above | 2% |
+| Daily loss limit is above | 6% |
+| Maximum open positions is more than | 5 |
+| Maximum in one position is more than | 50% |
+
 - When the daily loss limit is hit: block new entries for the rest of the day, cancel unfilled
   entry orders, keep protective stops, do not sell automatically.
 - Proposed: store the risk settings on each trade.
