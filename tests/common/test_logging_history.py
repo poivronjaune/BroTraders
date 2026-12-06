@@ -1,6 +1,8 @@
 """M0-T3: application log, settings history and start-up warnings."""
 
 import logging
+import subprocess
+import sys
 from datetime import UTC, datetime
 
 import pytest
@@ -170,3 +172,16 @@ def test_history_command(file, folder, capsys):
     history.record_changes(risk(2), folder)
     assert history.main(arguments + ["--last", "1"]) == 0
     assert "risk.risk_per_trade_pct: 1.0 -> 2.0  [file]" in capsys.readouterr().out
+
+
+def test_command_run_as_a_user_runs_it_writes_the_log(file, folder):
+    # Run in a new process: only there is the module's __name__ "__main__".
+    result = subprocess.run(
+        [sys.executable, "-m", "brotools.common.startup",
+         "--file", str(file), "--logs", str(folder)],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    for expected in ("starting", "Recorded", "Account mode: paper"):
+        assert expected in log_text(folder)
+        assert expected in result.stderr

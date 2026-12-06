@@ -22,7 +22,9 @@ from .settings import (
     load_settings,
 )
 
-log = logging.getLogger(__name__)
+# Named in full: run with "python -m", __name__ is "__main__", which is outside the
+# "brotools" logger and would not reach the log file.
+log = logging.getLogger("brotools.common.startup")
 
 
 def start(

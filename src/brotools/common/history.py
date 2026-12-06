@@ -29,7 +29,7 @@ LAST_NAME = "settings_last.json"
 FROM_FILE = "file"  # the file was edited by hand
 FROM_PLATFORM = "platform"  # saved by the platform
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("brotools.common.history")
 
 
 @dataclass(frozen=True)
