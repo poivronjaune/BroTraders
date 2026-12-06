@@ -1,6 +1,6 @@
 # Broker interface (M0-T4)
 
-Status: for review. Code: `src/brotools/broker/` and `src/brotools/calendar/clock.py`.
+Status: reviewed and accepted on 2026-12-05. Code: `src/brotools/broker/` and `src/brotools/calendar/clock.py`.
 
 The rest of the platform talks to a broker only through this interface. The IBKR connection
 (M1) and the simulator (M3) are two implementations of it. Neither exists yet, so nothing
@@ -63,9 +63,9 @@ Operations that talk to the broker are `async`.
 `Clock` has `now()` (UTC) and `sleep_until(moment)`. `RealClock` is the only one for now.
 Exchange sessions and holidays are not part of this task.
 
-## To check when reviewing
+## Review decisions (2026-12-05)
 
-1. Is any account information missing for the M1 account view?
-2. Is any order type or exit you expect to use missing?
-3. Should `place_order` stay able to send an order without a stop? It is needed to close
-   positions.
+1. The account information is sufficient.
+2. The order types are enough for now.
+3. `place_order` keeps allowing orders without a stop. The requirement that every entry has a
+   protective stop (PRD 10.3) is for the `risk` module to apply in M2.

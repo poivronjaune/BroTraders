@@ -477,3 +477,14 @@ Version 1 or later: not answered.
 > Proceed with th enext step
 
 Note: the merge is in `NewStart` (pull request #9). `main` is unchanged.
+
+## M0-T4: broker interface review
+
+- Answered: 2026-12-05 21:41
+- Questions: (1) is anything missing for the M1 account view? (2) are any order types
+  missing? (3) can `place_order` keep allowing orders without a stop?
+
+> 1. nn everything seems good
+> 2. No for now it is  plenty
+> 3. place_order must keep allowing orders without a stop.
+
