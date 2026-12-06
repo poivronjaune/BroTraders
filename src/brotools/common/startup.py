@@ -1,6 +1,7 @@
 """What happens each time the platform starts (M0-T3).
 
-The backend (M0-T5) will call :func:`start`. Until then, run it by hand::
+The backend (``python -m brotools.api``) calls :func:`start`. The same checks
+can also be run on their own::
 
     python -m brotools.common.startup
 """

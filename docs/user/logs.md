@@ -12,7 +12,7 @@ python -m brotools.common.startup
 ```
 
 This loads your settings, records any change since the last time, and shows warnings. Nothing
-keeps running afterwards. A later version runs these checks when the backend starts.
+keeps running afterwards. The [backend](start.md) runs the same checks each time it starts.
 
 You get a warning at every start while:
 
@@ -46,7 +46,7 @@ it came from:
 | Source | Meaning |
 |---|---|
 | `file` | You edited `settings.yaml` |
-| `platform` | The platform saved it (from the setup page, in a later version) |
+| `platform` | The platform saved it (through the API; later also from the setup page) |
 
 What to know about edits made by hand:
 

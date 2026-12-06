@@ -38,6 +38,11 @@ Reference: [Overnight trading session](https://www.interactivebrokers.com/suppor
 - Possible deployment: IBKR and backend on a dedicated network machine, several browsers.
 - Proposed: REST for commands and queries, WebSocket for live and replay streams. Network
   access requires authentication and encryption. A trade proposal can be approved only once.
+- Until then the backend listens on this computer only. It accepts changes only from the
+  configured web client origins, and refuses requests addressed to another host name.
+- The API cannot change the Canadian block, its own port or the allowed origins. Those are set
+  in the settings file.
+- Proposed defaults: backend port 8000, web client on port 8080.
 
 ### 4.1 Modules
 

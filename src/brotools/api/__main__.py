@@ -1,0 +1,51 @@
+"""Start the backend (M0-T5)::
+
+    python -m brotools.api
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+import uvicorn
+
+from ..common.logs import LOG_FOLDER, close_logging
+from ..common.settings import DEFAULT_PATH, SettingsError
+from ..common.startup import start
+from .app import HOST, create_app
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m brotools.api",
+        description="Start the BroTraders backend. Press Ctrl+C to stop it.",
+    )
+    parser.add_argument("--file", type=Path, default=DEFAULT_PATH)
+    parser.add_argument("--logs", type=Path, default=LOG_FOLDER)
+    args = parser.parse_args(argv)
+    try:
+        settings = start(args.file, args.logs)
+        app = create_app(settings.api, args.file, args.logs)
+        # There is deliberately no option to change the host: this computer only.
+        uvicorn.run(
+            app,
+            host=HOST,
+            port=settings.api.port,
+            access_log=False,
+            proxy_headers=False,
+            server_header=False,
+        )
+    except SettingsError:
+        return 1  # already logged
+    except OSError as error:
+        print(f"Cannot start the backend: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        pass  # Ctrl+C is the normal way to stop
+    finally:
+        close_logging()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

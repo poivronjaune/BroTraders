@@ -11,6 +11,7 @@ Check your settings from the command line::
 
 import argparse
 import os
+import re
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -40,6 +41,9 @@ Cost = Annotated[float, Field(ge=0)]
 Percent = Annotated[float, Field(gt=0, le=100)]
 Port = Annotated[int, Field(ge=1, le=65535)]
 Text = Annotated[str, Field(min_length=1)]
+
+# A web origin of this computer, written as a browser sends it.
+ORIGIN_PATTERN = re.compile(r"http://(127\.0\.0\.1|localhost)(:[1-9]\d{0,4})?")
 
 
 class SettingsError(Exception):
@@ -90,7 +94,7 @@ class ConnectionSettings(_Section):
 class RiskSettings(_Section):
     risk_per_trade_pct: Percent = 1.0
     daily_loss_limit_pct: Percent = 3.0
-    max_open_positions: Annotated[int, Field(ge=1)] = 3
+    max_open_positions: Annotated[int, Field(ge=1, le=1000)] = 3
     max_position_pct: Percent = 40.0
 
 
@@ -134,6 +138,27 @@ class LogSettings(_Section):
     level: Literal["debug", "info", "warning"] = "info"
 
 
+class ApiSettings(_Section):
+    """The backend API (M0-T5). Read at start; the API cannot change these."""
+
+    port: Port = 8000
+    web_origins: list[str] = ["http://127.0.0.1:8080", "http://localhost:8080"]
+
+    @field_validator("web_origins")
+    @classmethod
+    def local_origins(cls, origins: list[str]) -> list[str]:
+        for origin in origins:
+            match = ORIGIN_PATTERN.fullmatch(origin)
+            port = int(match[2][1:]) if match and match[2] else None
+            # A browser leaves the default port 80 out of the origin it sends.
+            if not match or port == 80 or (port is not None and port > 65535):
+                raise ValueError(
+                    f"'{origin}' is not accepted. Write an origin of this computer "
+                    "such as http://127.0.0.1:8080, with no path or final '/'"
+                )
+        return origins
+
+
 class Settings(_Section):
     account: AccountSettings = AccountSettings()
     connection: ConnectionSettings = ConnectionSettings()
@@ -142,6 +167,7 @@ class Settings(_Section):
     canada: CanadaSettings = CanadaSettings()
     data: DataSettings = DataSettings()
     log: LogSettings = LogSettings()
+    api: ApiSettings = ApiSettings()
 
 
 @dataclass(frozen=True)

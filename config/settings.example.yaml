@@ -41,3 +41,9 @@ data:
 
 log:
   level: info                   # debug, info or warning
+
+api:                            # the backend; restart it after a change here
+  port: 8000
+  web_origins:                  # web pages allowed to change settings
+    - http://127.0.0.1:8080
+    - http://localhost:8080
