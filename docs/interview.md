@@ -467,3 +467,13 @@ Version 1 or later: not answered.
 > | Daily loss limit is above | 6% | 3% |
 > | Open positions are more than | 5 | 3 |
 > | One position is more than | 50% | 40% |
+
+## M0-T2 accepted, start of the next task
+
+- Answered: 2026-12-05 21:28
+
+> Ok this is fine.
+> I just merged this change to main.
+> Proceed with th enext step
+
+Note: the merge is in `NewStart` (pull request #9). `main` is unchanged.
