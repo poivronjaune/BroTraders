@@ -488,3 +488,9 @@ Note: the merge is in `NewStart` (pull request #9). `main` is unchanged.
 > 2. No for now it is  plenty
 > 3. place_order must keep allowing orders without a stop.
 
+## Start of M0-T3
+
+- Answered: 2026-12-05 21:45
+
+> yes do M0-T3
+
