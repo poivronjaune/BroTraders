@@ -6,5 +6,6 @@ How to install and use the trading platform. Pages are added with each feature, 
 ## Pages
 
 - [Install and test](install.md)
+- [Settings](settings.md)
 
-The platform can be installed and tested. It has no features to use yet.
+The platform can be installed, tested and configured. It does not connect to IBKR yet.

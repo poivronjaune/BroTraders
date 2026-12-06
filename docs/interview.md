@@ -454,3 +454,16 @@ Version 1 or later: not answered.
 > Code only one task at a time, we will go through them one by one as I test each
 >
 > Ask for acces to github again So i can confirm.
+
+## M0-T2: settings warning limits
+
+- Answered: 2026-12-05 17:43
+
+> Let's build M0-T2 (settings). Keep the proposed warning limits
+>
+> | Warn when | Proposed | Default |
+> |---|---|---|
+> | Risk per trade is above | 2% | 1% |
+> | Daily loss limit is above | 6% | 3% |
+> | Open positions are more than | 5 | 3 |
+> | One position is more than | 50% | 40% |

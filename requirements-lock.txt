@@ -4,6 +4,8 @@ aeventkit==3.0.1
     # via ib-async
 anest-asyncio==2.0.0
     # via ib-async
+annotated-types==0.8.0
+    # via pydantic
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
 ib-async==3.0.0
@@ -16,9 +18,22 @@ pluggy==1.7.0
     # via pytest
 protobuf==7.36.2
     # via ib-async
+pydantic==2.14.4
+    # via brotools (pyproject.toml)
+pydantic-core==2.50.5
+    # via pydantic
 pygments==2.21.0
     # via pytest
 pytest==9.2.0
     # via brotools (pyproject.toml)
+pyyaml==6.0.4
+    # via brotools (pyproject.toml)
+typing-extensions==4.16.0
+    # via
+    #   pydantic
+    #   pydantic-core
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via pydantic
 tzdata==2026.6
     # via ib-async
