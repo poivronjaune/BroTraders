@@ -467,3 +467,24 @@ Version 1 or later: not answered.
 > | Daily loss limit is above | 6% | 3% |
 > | Open positions are more than | 5 | 3 |
 > | One position is more than | 50% | 40% |
+
+## M0-T2 accepted, start of the next task
+
+- Answered: 2026-12-05 21:28
+
+> Ok this is fine.
+> I just merged this change to main.
+> Proceed with th enext step
+
+Note: the merge is in `NewStart` (pull request #9). `main` is unchanged.
+
+## M0-T4: broker interface review
+
+- Answered: 2026-12-05 21:41
+- Questions: (1) is anything missing for the M1 account view? (2) are any order types
+  missing? (3) can `place_order` keep allowing orders without a stop?
+
+> 1. nn everything seems good
+> 2. No for now it is  plenty
+> 3. place_order must keep allowing orders without a stop.
+

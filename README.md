@@ -6,4 +6,5 @@ Algorithmic trading platform for Interactive Brokers, in Python.
 - [User guide](docs/user/README.md)
 - [Product requirements](docs/PRD.md)
 - [M0 plan](docs/plan-M0.md)
+- [Broker interface](docs/broker-interface.md)
 - [Project practices](docs/practices.md)

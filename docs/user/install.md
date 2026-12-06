@@ -30,7 +30,7 @@ git switch NewStart
 To test a task before it is merged, switch to its branch instead of `NewStart`, for example:
 
 ```powershell
-git switch Fresh/feature/M0-T2-settings
+git switch Fresh/feature/M0-T4-broker-interface
 ```
 
 ## 3. Create the virtual environment
