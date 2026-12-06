@@ -26,6 +26,8 @@ python -m brotools.common.settings
 This shows every setting in use, the port, the data folder and any warnings. If a value is
 invalid, it lists each problem and uses nothing from the file.
 
+Changes are recorded at the next start-up check. See [Logs and settings history](logs.md).
+
 ## Writing the file
 
 - Format: `name: value`, indented with spaces under its section. Do not use tabs.
@@ -102,7 +104,7 @@ Regulatory, exchange and clearing fees are not included in these settings.
 | `canada.block_api_orders` | `true` | Block API orders on Canadian marketplaces |
 
 Set it to `false` only if the Canadian restriction does not apply to you, for example if you
-are not a Canadian resident. See
+are not a Canadian resident. While it is `false`, a warning is shown. See
 [IBKR's restriction](https://www.interactivebrokers.com/docs/web-api/v1/requirements-limitations/canadian-residents-restricted-from-programmatically-trading-canadian-products).
 
 ### Data
@@ -120,6 +122,12 @@ data:
 ```
 
 The folder is not created or read yet.
+
+### Log
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `log.level` | `info` | Detail of the application log: `debug`, `info` or `warning`. See [Logs](logs.md) |
 
 ## Problems
 

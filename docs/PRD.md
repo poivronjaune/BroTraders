@@ -132,6 +132,9 @@ All values are configurable and recorded in the journal.
 
 - The virtual budget is kept by the platform for paper trading and can be reset.
 - A value above these limits is accepted with a warning. The limits are fixed for now.
+- Every settings change is kept in a history with time, old value and new value. A change made
+  by editing the file is recorded at the next start.
+- A warning is given at every start while the Canadian block is off.
 
 | Warn when | Limit |
 |---|---|

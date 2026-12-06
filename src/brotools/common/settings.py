@@ -130,6 +130,10 @@ class DataSettings(_Section):
         return PROJECT_ROOT / Path(self.folder).expanduser()
 
 
+class LogSettings(_Section):
+    level: Literal["debug", "info", "warning"] = "info"
+
+
 class Settings(_Section):
     account: AccountSettings = AccountSettings()
     connection: ConnectionSettings = ConnectionSettings()
@@ -137,6 +141,7 @@ class Settings(_Section):
     commissions: CommissionSettings = CommissionSettings()
     canada: CanadaSettings = CanadaSettings()
     data: DataSettings = DataSettings()
+    log: LogSettings = LogSettings()
 
 
 @dataclass(frozen=True)
@@ -146,7 +151,7 @@ class SettingsWarning:
 
 
 def check_warnings(settings: Settings) -> list[SettingsWarning]:
-    """Warnings for values that are valid but aggressive."""
+    """Warnings for values that are valid but aggressive or risky."""
     risk = settings.risk
     checks = [
         ("risk_per_trade_pct", risk.risk_per_trade_pct,
@@ -158,7 +163,7 @@ def check_warnings(settings: Settings) -> list[SettingsWarning]:
         ("max_position_pct", risk.max_position_pct,
          WARN_MAX_POSITION_PCT, "Maximum in one position", "%"),
     ]
-    return [
+    warnings = [
         SettingsWarning(
             f"risk.{name}",
             f"{label} is {value:g}{unit}, above the warning limit of {limit:g}{unit}",
@@ -166,6 +171,15 @@ def check_warnings(settings: Settings) -> list[SettingsWarning]:
         for name, value, limit, label, unit in checks
         if value > limit
     ]
+    if not settings.canada.block_api_orders:
+        warnings.append(
+            SettingsWarning(
+                "canada.block_api_orders",
+                "The Canadian marketplace block is OFF. Use this only if the "
+                "Canadian restriction on API orders does not apply to you",
+            )
+        )
+    return warnings
 
 
 def parse_settings(values: Any, source: str = "settings") -> Settings:

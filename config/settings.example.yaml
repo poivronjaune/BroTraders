@@ -38,3 +38,6 @@ canada:
 
 data:
   folder: DATA                  # relative to the project folder, or a full path
+
+log:
+  level: info                   # debug, info or warning
