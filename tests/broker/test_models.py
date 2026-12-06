@@ -200,6 +200,7 @@ def test_account_and_positions():
         as_of=NOW,
     )
     assert summary.balances[0].cash == D("-10")
+    assert summary.daily_pnl is None  # unknown is not reported as zero
     short = b.Position(instrument=STOCK, quantity=D("-10"), average_cost=D("5"))
     assert short.market_price is None
     with pytest.raises(ValidationError, match="zero"):

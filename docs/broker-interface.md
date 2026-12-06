@@ -11,7 +11,7 @@ here connects or places orders.
 | Operation | What it does |
 |---|---|
 | `connect`, `disconnect`, `status` | Connection. Disconnecting does not cancel orders |
-| `account_summary` | Net liquidation, cash, buying power, cash and rate per currency |
+| `account_summary` | Net liquidation, cash, buying power, today's profit and loss, cash and rate per currency |
 | `positions` | Open positions |
 | `open_orders` | Every order that is not done, including ones placed by hand |
 | `executions` | Recent fills and their commissions |

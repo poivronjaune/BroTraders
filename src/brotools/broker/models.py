@@ -113,6 +113,7 @@ class AccountSummary(_Model):
     net_liquidation: Decimal
     total_cash: Decimal
     buying_power: Decimal
+    daily_pnl: Decimal | None = None  # today's profit and loss, if known
     balances: tuple[CurrencyBalance, ...] = ()
     as_of: AwareDatetime
 
