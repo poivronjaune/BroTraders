@@ -66,7 +66,8 @@ the project itself.
 pytest
 ```
 
-All tests should pass, with no failures or errors. Next, see [Settings](settings.md).
+All tests should pass, with no failures or errors. Next, see [Settings](settings.md), then
+[Start the backend](start.md).
 
 Check the installed version:
 

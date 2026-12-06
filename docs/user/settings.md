@@ -67,7 +67,7 @@ account is a paper account. Log in with your paper trading login.
 |---|---|---|---|
 | `risk.risk_per_trade_pct` | `1` | above 2 | Loss if the stop is hit, as a share of the budget |
 | `risk.daily_loss_limit_pct` | `3` | above 6 | Loss in one day that stops new entries |
-| `risk.max_open_positions` | `3` | above 5 | Positions open at the same time |
+| `risk.max_open_positions` | `3` | above 5 | Positions open at the same time (1 to 1000) |
 | `risk.max_position_pct` | `40` | above 50 | Largest position, as a share of the budget |
 
 With the default budget of USD 5000: USD 50 risk per trade, USD 150 daily loss limit and
@@ -129,6 +129,22 @@ The folder is not created or read yet.
 |---|---|---|
 | `log.level` | `info` | Detail of the application log: `debug`, `info` or `warning`. See [Logs](logs.md) |
 
+### API
+
+The [backend](start.md) reads these when it starts. Change them in the file only, then restart
+it.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `api.port` | `8000` | Port the backend listens on, on this computer |
+| `api.web_origins` | `http://127.0.0.1:8080` and `http://localhost:8080` | Web client addresses allowed to change settings |
+
+An origin is written `http://127.0.0.1:port` or `http://localhost:port`, with no path and no
+final `/`.
+
+An older version of the platform rejects the `api` section as unknown. If you go back to one,
+remove that section.
+
 ## Problems
 
 | Message contains | What to do |
@@ -143,5 +159,5 @@ To start over, delete `config\settings.yaml` and run the `--init` command again.
 
 ## Note on saving
 
-When the platform saves settings (from the setup page, in a later version), it writes every
-setting and removes your comments. The example file keeps them.
+When the platform saves settings (through the [API](start.md), and later the setup page), it
+writes every setting and removes your comments. The example file keeps them.

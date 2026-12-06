@@ -85,6 +85,7 @@ def test_port_follows_the_application(application, port):
         ("risk", "risk_per_trade_pct", float("nan")),
         ("risk", "daily_loss_limit_pct", 101),
         ("risk", "max_open_positions", 0),
+        ("risk", "max_open_positions", 10**100),
         ("risk", "max_open_positions", 2.5),
         ("risk", "max_position_pct", None),
         ("commissions", "plan", "free"),
