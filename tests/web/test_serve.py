@@ -1,6 +1,7 @@
 """M0-T6: the web server serves the client, and nothing else."""
 
 import importlib.util
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -89,7 +90,16 @@ def test_only_reading_is_allowed(base):
     assert error.value.code in (404, 501)
 
 
-def test_a_used_port_is_reported(capsys):
+def test_address_reuse_is_off_on_windows():
+    assert bool(serve.Server.allow_reuse_address) == (sys.platform != "win32")
+
+
+def test_a_used_port_is_reported(capsys, monkeypatch):
+    def started(self, *args, **kwargs):
+        pytest.fail("a second server started on a port already in use")
+
+    # Without this, a failure would wait for requests forever.
+    monkeypatch.setattr(serve.Server, "serve_forever", started)
     server = serve.make_server(0)
     try:
         assert serve.main(["--port", str(server.server_port)]) == 1
