@@ -87,10 +87,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             super().log_message(format, *args)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # On Windows, address reuse lets a second server take a port that is in use,
+    # so it is turned off there and a used port is reported.
+    allow_reuse_address = sys.platform != "win32"
+
+
 def make_server(port: int = DEFAULT_PORT, root: Path = WEB_ROOT):
     """The web server, not started. ``port`` 0 picks a free port (used by tests)."""
     handler = partial(Handler, directory=str(root))
-    return http.server.ThreadingHTTPServer((HOST, port), handler)
+    return Server((HOST, port), handler)
 
 
 def main(argv: list[str] | None = None) -> int:
