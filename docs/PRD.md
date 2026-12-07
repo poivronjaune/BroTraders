@@ -92,6 +92,9 @@ simulated data arrive with M3.
 - TWS API through TWS or IB Gateway, selected by configuration, using `ib_async` behind the
   platform's own broker interface.
 - Paper trading is the default. Enabling live trading requires a deliberate step.
+- The platform connects automatically when the backend starts and keeps retrying. The web
+  interface can disconnect and connect.
+- Until live trading is enabled, an account that is not a paper account is refused.
 
 References: [Establishing an API connection](https://www.interactivebrokers.com/docs/tws-api/doc/connectivity/establishing-an-api-connection),
 [TWS configuration for API use](https://www.interactivebrokers.com/docs/tws-api/doc/tws-settings/tws-configuration-for-api-use/introduction)
@@ -125,6 +128,7 @@ logging, data quality analysis, simulated time and replay of downloaded data. De
 - Performance page: trade history, equity curve, win rate, average win and loss, drawdown,
   results by strategy.
 - Trading journal with notes, for learning from past trades.
+- The account view updates live and shows the connection status and time of the last update.
 - Proposed: record all performance data from the first version.
 
 ## 8. Risk management
@@ -140,6 +144,10 @@ All values are configurable and recorded in the journal.
 | Maximum in one position | 40% ($2,000) |
 
 - The virtual budget is kept by the platform for paper trading and can be reset.
+- Everything in the paper account counts against it, including positions and orders entered
+  by hand.
+- It follows results, after commissions, until reset. A manual adjustment corrects for fills
+  the platform missed.
 - A value above these limits is accepted with a warning. The limits are fixed for now.
 - Every settings change is kept in a history with time, old value and new value. A change made
   by editing the file is recorded at the next start.
