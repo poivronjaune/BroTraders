@@ -507,3 +507,38 @@ Note: the merge is in `NewStart` (pull request #9). `main` is unchanged.
 
 Note: the only task left in M0 was M0-T6 (the web setup page). The branch is
 `Fresh/feature/M0-T6-web-setup`, from `NewStart`.
+
+## M0 finished
+
+- Answered: 2026-12-06 20:28
+
+> We are finished for M0. What are the next steps for M1?
+
+## M1-Q1. What counts against the virtual budget?
+
+- Answered: 2026-12-06 20:35
+- Options: A) everything in the paper account (recommended); B) only trades placed by the
+  platform; C) chosen per position.
+
+> A.
+
+## M1-Q2. Does the virtual budget change with results?
+
+- Answered: 2026-12-06 20:36
+- Options: A) it follows results (recommended); B) it stays fixed; C) selectable.
+
+> A. With the manual adjustment.
+
+## M1-Q3. How does the account screen stay up to date?
+
+- Answered: 2026-12-06 20:38
+- Options: A) live updates (recommended); B) automatic refresh; C) refresh button only.
+
+> A.
+
+## M1-Q4. When does the platform connect to IBKR?
+
+- Answered: 2026-12-06 20:39
+- Options: A) automatically, with buttons (recommended); B) only on request; C) selectable.
+
+> A.
