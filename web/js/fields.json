@@ -1,0 +1,213 @@
+{
+  "_comment": "What the setup page shows for each setting. A test checks that every setting of the backend is described here. Whether a field can be edited is decided by the backend (read_only in GET /api/settings) and by 'editable' below.",
+  "sections": [
+    {
+      "id": "account",
+      "title": "Account",
+      "intro": "Paper trading only for now. Live trading cannot be enabled.",
+      "fields": [
+        {
+          "path": "account.mode",
+          "label": "Account mode",
+          "kind": "choice",
+          "editable": false,
+          "lock": "Fixed",
+          "choices": [{ "value": "paper", "label": "Paper" }],
+          "note": "Live trading cannot be enabled yet."
+        },
+        {
+          "path": "account.virtual_budget_usd",
+          "label": "Virtual budget",
+          "kind": "number",
+          "unit": "USD",
+          "help": "Amount in USD that the platform treats as your budget."
+        }
+      ]
+    },
+    {
+      "id": "risk",
+      "title": "Risk",
+      "intro": "Shares of the virtual budget. Not enforced on orders yet, since the platform cannot place any.",
+      "fields": [
+        {
+          "path": "risk.risk_per_trade_pct",
+          "label": "Risk per trade",
+          "kind": "number",
+          "unit": "%",
+          "help": "Loss if the stop is hit, as a share of the budget. Warns above 2."
+        },
+        {
+          "path": "risk.daily_loss_limit_pct",
+          "label": "Daily loss limit",
+          "kind": "number",
+          "unit": "%",
+          "help": "Loss in one day that stops new entries. Warns above 6."
+        },
+        {
+          "path": "risk.max_open_positions",
+          "label": "Maximum open positions",
+          "kind": "integer",
+          "help": "Positions open at the same time (1 to 1000). Warns above 5."
+        },
+        {
+          "path": "risk.max_position_pct",
+          "label": "Maximum in one position",
+          "kind": "number",
+          "unit": "%",
+          "help": "Largest position, as a share of the budget. Warns above 50."
+        }
+      ]
+    },
+    {
+      "id": "connection",
+      "title": "IBKR connection",
+      "intro": "Read and checked, but nothing connects to IBKR yet. The defaults are IBKR's paper trading ports; the default live ports are rejected.",
+      "fields": [
+        {
+          "path": "connection.application",
+          "label": "Application",
+          "kind": "choice",
+          "choices": [
+            { "value": "tws", "label": "Trader Workstation (TWS)" },
+            { "value": "gateway", "label": "IB Gateway" }
+          ],
+          "help": "The IBKR program the platform will connect to."
+        },
+        {
+          "path": "connection.host",
+          "label": "Host",
+          "kind": "text",
+          "help": "Computer running that application. 127.0.0.1 is this one."
+        },
+        {
+          "path": "connection.tws_port",
+          "label": "TWS port",
+          "kind": "integer",
+          "help": "API port used with TWS. Paper trading default: 7497."
+        },
+        {
+          "path": "connection.gateway_port",
+          "label": "IB Gateway port",
+          "kind": "integer",
+          "help": "API port used with IB Gateway. Paper trading default: 4002."
+        }
+      ]
+    },
+    {
+      "id": "commissions",
+      "title": "Commissions",
+      "intro": "Rates for US stocks, used for estimates. They can change: check IBKR's commission page. Regulatory, exchange and clearing fees are not included.",
+      "fields": [
+        {
+          "path": "commissions.plan",
+          "label": "Plan",
+          "kind": "choice",
+          "choices": [
+            { "value": "fixed", "label": "Fixed" },
+            { "value": "tiered", "label": "Tiered" }
+          ],
+          "help": "The plan on your IBKR account."
+        },
+        {
+          "path": "commissions.cost_warning_pct_of_risk",
+          "label": "Cost warning",
+          "kind": "number",
+          "unit": "% of risk",
+          "help": "Later trade proposals warn when costs exceed this share of the risk."
+        },
+        {
+          "path": "commissions.us.fixed.per_share_usd",
+          "label": "Fixed plan: per share",
+          "kind": "number",
+          "unit": "USD"
+        },
+        {
+          "path": "commissions.us.fixed.min_per_order_usd",
+          "label": "Fixed plan: minimum per order",
+          "kind": "number",
+          "unit": "USD"
+        },
+        {
+          "path": "commissions.us.fixed.max_pct_of_trade",
+          "label": "Fixed plan: maximum",
+          "kind": "number",
+          "unit": "% of trade"
+        },
+        {
+          "path": "commissions.us.tiered.per_share_usd",
+          "label": "Tiered plan: per share",
+          "kind": "number",
+          "unit": "USD"
+        },
+        {
+          "path": "commissions.us.tiered.min_per_order_usd",
+          "label": "Tiered plan: minimum per order",
+          "kind": "number",
+          "unit": "USD"
+        },
+        {
+          "path": "commissions.us.tiered.max_pct_of_trade",
+          "label": "Tiered plan: maximum",
+          "kind": "number",
+          "unit": "% of trade"
+        }
+      ]
+    },
+    {
+      "id": "canada",
+      "title": "Canadian marketplace block",
+      "intro": "Blocks API orders on Canadian marketplaces, because of the Canadian restriction on programmatic trading.",
+      "fields": [
+        {
+          "path": "canada.block_api_orders",
+          "label": "Block API orders on Canadian marketplaces",
+          "kind": "bool",
+          "editable": false,
+          "note": "Shown here, but it can only be changed in config/settings.yaml. Turn it off only if the restriction does not apply to you."
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Data and logs",
+      "fields": [
+        {
+          "path": "data.folder",
+          "label": "Data folder",
+          "kind": "text",
+          "help": "Folder for downloaded price data. A relative path starts at the BroTraders folder. Not created or read yet."
+        },
+        {
+          "path": "log.level",
+          "label": "Log level",
+          "kind": "choice",
+          "choices": [
+            { "value": "debug", "label": "Debug" },
+            { "value": "info", "label": "Info" },
+            { "value": "warning", "label": "Warning" }
+          ],
+          "help": "Detail of the application log. Applies at once."
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "title": "Backend API",
+      "intro": "Read when the backend starts. Change them in config/settings.yaml, then restart the backend.",
+      "fields": [
+        {
+          "path": "api.port",
+          "label": "Backend port",
+          "kind": "integer",
+          "editable": false
+        },
+        {
+          "path": "api.web_origins",
+          "label": "Web client addresses allowed to change settings",
+          "kind": "list",
+          "editable": false
+        }
+      ]
+    }
+  ]
+}

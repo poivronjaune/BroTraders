@@ -494,3 +494,16 @@ Note: the merge is in `NewStart` (pull request #9). `main` is unchanged.
 
 > yes do M0-T3
 
+
+## Start of M0-T6 and finish of M0
+
+- Answered: 2026-12-06 18:59
+
+> Excellent work done in this project. Thank you.
+> Now finish developping M0 and tes rest of the tasks defined.
+> I have merged the latest code in NewStart and everything has been tested on Windows11.
+> You can start from this branch to finish M0.
+> Once finished, push it to a new branch as our definitions state.
+
+Note: the only task left in M0 was M0-T6 (the web setup page). The branch is
+`Fresh/feature/M0-T6-web-setup`, from `NewStart`.

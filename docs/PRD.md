@@ -43,6 +43,10 @@ Reference: [Overnight trading session](https://www.interactivebrokers.com/suppor
 - The API cannot change the Canadian block, its own port or the allowed origins. Those are set
   in the settings file.
 - Proposed defaults: backend port 8000, web client on port 8080.
+- The web client is a separate folder (`web/`) of plain files that uses the public API only. It
+  is served by its own small program (`web/serve.py`), also on this computer only. It shows the
+  version, the account mode and the warnings, and changes settings through the API. It never
+  changes the settings the API refuses to change.
 
 ### 4.1 Modules
 
