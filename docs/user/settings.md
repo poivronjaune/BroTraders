@@ -1,8 +1,8 @@
 # Settings
 
 All settings are in one file, `config/settings.yaml`. It stays on your computer and is not
-committed to Git. Nothing connects to IBKR yet, so these settings are read and checked but do
-not act on any account.
+committed to Git. The connection settings are used to [connect to IBKR](connect.md). No
+setting can place an order yet.
 
 Run the commands below in the `BroTraders` folder with `(.venv)` active. See
 [Install and test](install.md).
@@ -53,6 +53,11 @@ Changes are recorded at the next start-up check. See [Logs and settings history]
 | `connection.host` | `127.0.0.1` | Computer running that application. `127.0.0.1` is this one |
 | `connection.tws_port` | `7497` | API port used with `tws` |
 | `connection.gateway_port` | `4002` | API port used with `gateway` |
+| `connection.client_id` | `0` | Number that identifies the platform to TWS (0 to 999999). `0` also sees orders entered by hand |
+| `connection.retry_seconds` | `10` | Wait before trying to connect again (1 to 3600) |
+
+An older version of the platform rejects `client_id` and `retry_seconds` as unknown. If you go
+back to one, remove those lines.
 
 The defaults are IBKR's paper trading ports
 ([IBKR reference](https://www.interactivebrokers.com/docs/tws-api/doc/synchronous-api/connect-start-connection)).

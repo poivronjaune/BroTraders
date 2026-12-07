@@ -13,6 +13,8 @@ connection:
   host: 127.0.0.1               # this computer
   tws_port: 7497                # TWS paper trading
   gateway_port: 4002            # IB Gateway paper trading
+  client_id: 0                  # 0 also sees orders entered by hand in TWS
+  retry_seconds: 10             # wait before trying to connect again
 
 risk:
   risk_per_trade_pct: 1         # loss if the stop is hit; warns above 2

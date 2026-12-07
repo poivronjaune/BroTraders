@@ -3,8 +3,9 @@
 Status: reviewed and accepted on 2026-12-05. Code: `src/brotools/broker/` and `src/brotools/calendar/clock.py`.
 
 The rest of the platform talks to a broker only through this interface. The IBKR connection
-(M1) and the simulator (M3) are two implementations of it. Neither exists yet, so nothing
-here connects or places orders.
+(M1) and the simulator (M3) are two implementations of it. The IBKR one
+(`src/brotools/broker/ibkr.py`) only connects so far (M1-T1): account data arrives in M1-T2
+and orders in M2. The simulator does not exist yet.
 
 ## Operations
 

@@ -74,6 +74,9 @@ class ConnectionSettings(_Section):
     host: Text = "127.0.0.1"
     tws_port: Port = 7497
     gateway_port: Port = 4002
+    # 0 also receives the orders entered by hand in TWS.
+    client_id: Annotated[int, Field(ge=0, le=999999)] = 0
+    retry_seconds: Annotated[int, Field(ge=1, le=3600)] = 10
 
     @field_validator("tws_port", "gateway_port")
     @classmethod

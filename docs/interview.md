@@ -542,3 +542,15 @@ Note: the only task left in M0 was M0-T6 (the web setup page). The branch is
 - Options: A) automatically, with buttons (recommended); B) only on request; C) selectable.
 
 > A.
+
+## M1: rules in section 3 of the plan
+
+- Answered: 2026-12-06 20:45
+
+> I agree with wit your proposed rules for section 3.I will now go merge the two branches.
+
+## Start of M1-T1
+
+- Answered: 2026-12-06 21:11
+
+> Start work on T1-M1

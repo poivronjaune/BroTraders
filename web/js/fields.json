@@ -61,7 +61,7 @@
     {
       "id": "connection",
       "title": "IBKR connection",
-      "intro": "Read and checked, but nothing connects to IBKR yet. The defaults are IBKR's paper trading ports; the default live ports are rejected.",
+      "intro": "Used to connect to IBKR. The backend does not connect yet. The defaults are IBKR's paper trading ports; the default live ports are rejected.",
       "fields": [
         {
           "path": "connection.application",
@@ -90,6 +90,19 @@
           "label": "IB Gateway port",
           "kind": "integer",
           "help": "API port used with IB Gateway. Paper trading default: 4002."
+        },
+        {
+          "path": "connection.client_id",
+          "label": "Client ID",
+          "kind": "integer",
+          "help": "Number that identifies the platform to TWS. 0 also sees orders entered by hand."
+        },
+        {
+          "path": "connection.retry_seconds",
+          "label": "Retry delay",
+          "kind": "integer",
+          "unit": "seconds",
+          "help": "Wait before trying to connect again (1 to 3600)."
         }
       ]
     },

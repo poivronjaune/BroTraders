@@ -2,7 +2,7 @@
 
 The backend is the program that holds the platform's logic. Web pages and other tools talk to
 it through its API. The [setup page](setup-page.md) is the web page that uses it. Nothing
-connects to IBKR, and no order can be placed.
+connects to IBKR yet ([test the connection](connect.md) separately), and no order can be placed.
 
 All commands are for PowerShell, in the `BroTraders` folder with `(.venv)` active. See
 [Install and test](install.md). After an update, install again before starting.
