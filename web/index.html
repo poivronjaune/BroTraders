@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bro Traders</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/setup.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Bro Traders</h1>
+    <ul class="chips" aria-label="Platform status">
+      <li class="chip" id="chip-version">Version: ...</li>
+      <li class="chip" id="chip-mode">Account: ...</li>
+      <li class="chip" id="chip-broker">IBKR: ...</li>
+      <li class="chip" id="chip-backend">Backend: ...</li>
+    </ul>
+  </header>
+
+  <main>
+    <h2 class="page-title">Setup</h2>
+
+    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
+
+    <section id="warnings" class="warnings" aria-labelledby="warnings-title" hidden>
+      <h3 id="warnings-title">Warnings</h3>
+      <ul id="warning-list"></ul>
+    </section>
+
+    <form id="settings-form" novalidate hidden>
+      <div id="sections"></div>
+
+      <div class="actions" id="actions">
+        <button type="submit" id="save" class="primary" disabled>Save changes</button>
+        <button type="button" id="discard" disabled>Discard changes</button>
+        <span id="pending" class="pending" aria-live="polite"></span>
+      </div>
+    </form>
+
+    <p id="loading" class="loading">Loading...</p>
+  </main>
+
+  <footer>
+    <p>Settings are saved in <code>config/settings.yaml</code> and every change is written to the
+    settings history. Saving removes the comments from that file.</p>
+  </footer>
+
+  <noscript>
+    <p class="banner error">This page needs JavaScript to show and change the settings.</p>
+  </noscript>
+</body>
+</html>

@@ -1,0 +1,281 @@
+/* Bro Traders web client. No external fonts, scripts or images: it works offline. */
+
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --text: #1c2230;
+  --muted: #5b6475;
+  --border: #d5d9e0;
+  --accent: #1f5fbf;
+  --accent-text: #ffffff;
+  --ok: #17703a;
+  --ok-bg: #e4f4ea;
+  --warn: #8a5a00;
+  --warn-bg: #fdf1d6;
+  --warn-border: #e6b94d;
+  --error: #a4262c;
+  --error-bg: #fbe5e6;
+  --paper: #0b6b6b;
+  --paper-bg: #dcf1f0;
+  --focus: #1f5fbf;
+  --radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151c;
+    --surface: #1b2029;
+    --text: #e6e9f0;
+    --muted: #9aa3b5;
+    --border: #333b4a;
+    --accent: #5b9bff;
+    --accent-text: #0b1220;
+    --ok: #6fd69a;
+    --ok-bg: #163324;
+    --warn: #f0c36a;
+    --warn-bg: #3a2f12;
+    --warn-border: #8a6a1d;
+    --error: #ff8a90;
+    --error-bg: #3d1a1d;
+    --paper: #6fd6d3;
+    --paper-bg: #123636;
+    --focus: #5b9bff;
+  }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.92em;
+}
+
+/* ---- header ---- */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 14px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 0.01em;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.chip.ok { color: var(--ok); border-color: var(--ok); }
+.chip.alert { color: var(--error); border-color: var(--error); background: var(--error-bg); }
+.chip.paper {
+  color: var(--paper);
+  border-color: var(--paper);
+  background: var(--paper-bg);
+  font-weight: 600;
+}
+
+/* ---- layout ---- */
+
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 16px 8px;
+}
+
+.page-title { margin: 0 0 16px; font-size: 1.2rem; }
+
+.loading { color: var(--muted); }
+
+footer {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 8px 16px 32px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---- messages ---- */
+
+.banner {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.banner ul { margin: 6px 0 0; padding-left: 20px; }
+.banner.success { border-color: var(--ok); background: var(--ok-bg); }
+.banner.error { border-color: var(--error); background: var(--error-bg); }
+
+.warnings {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--warn-border);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--text);
+}
+
+.warnings h3 { margin: 0 0 4px; font-size: 1rem; color: var(--warn); }
+.warnings ul { margin: 0; padding-left: 20px; }
+
+/* ---- sections and fields ---- */
+
+.card {
+  margin: 0 0 16px;
+  padding: 16px 20px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.card h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.intro { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+
+.field {
+  padding: 10px 0 10px 12px;
+  border-top: 1px solid var(--border);
+  border-left: 4px solid transparent;
+}
+
+.field:first-child { border-top: 0; }
+.field.changed { border-left-color: var(--accent); }
+.field.has-warning { border-left-color: var(--warn-border); }
+.field.has-error { border-left-color: var(--error); }
+
+.field > label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.control label { font-weight: 600; }
+
+input[type="text"],
+select {
+  min-width: 0;
+  width: 100%;
+  max-width: 360px;
+  padding: 7px 10px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+
+input.number { max-width: 160px; text-align: right; }
+
+input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
+
+.field.has-error input,
+.field.has-error select { border-color: var(--error); }
+
+.unit { color: var(--muted); font-size: 0.9rem; }
+
+.lock {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.readonly { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.state { font-weight: 600; }
+.state.on { color: var(--ok); }
+.state.off { color: var(--error); }
+.origins { margin: 0; padding-left: 18px; }
+
+.help { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+
+.message { margin: 4px 0 0; font-size: 0.88rem; }
+.message.warning { color: var(--warn); }
+.message.error { color: var(--error); font-weight: 600; }
+
+/* ---- actions ---- */
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 0 -16px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+
+button {
+  padding: 8px 18px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.primary {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.pending { color: var(--muted); font-size: 0.9rem; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  .top { padding: 12px 16px; }
+  .card { padding: 14px 14px 6px; }
+}

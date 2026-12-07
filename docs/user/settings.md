@@ -159,5 +159,5 @@ To start over, delete `config\settings.yaml` and run the `--init` command again.
 
 ## Note on saving
 
-When the platform saves settings (through the [API](start.md), and later the setup page), it
+When the platform saves settings (through the [API](start.md) or the [setup page](setup-page.md)), it
 writes every setting and removes your comments. The example file keeps them.

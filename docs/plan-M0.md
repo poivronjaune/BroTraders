@@ -133,8 +133,12 @@ one.
   through the public API only, with warnings, the account mode and the version clearly shown.
   The Canadian override is shown but cannot be changed here.
 - **Done when:** a change made on the page is saved, logged and still there after a restart.
-- **Tests:** API behaviour is covered in M0-T5; a short manual checklist covers the page.
+- **Tests:** API behaviour is covered in M0-T5. Here: the web server, a check that the page
+  describes every backend setting, the requests the page sends, and a manual checklist
+  (`web/README.md`) for the page itself.
 - **User documentation:** `docs/user/setup-page.md`.
+- **Added:** `web/serve.py`, a small web server for the page (Python only, this computer only),
+  so no extra tool has to be installed. Version `0.0.6`.
 
 ## 5. Order and merging
 

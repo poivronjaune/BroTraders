@@ -46,7 +46,7 @@ it came from:
 | Source | Meaning |
 |---|---|
 | `file` | You edited `settings.yaml` |
-| `platform` | The platform saved it (through the API; later also from the setup page) |
+| `platform` | The platform saved it (through the API, which includes the [setup page](setup-page.md)) |
 
 What to know about edits made by hand:
 

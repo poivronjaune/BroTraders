@@ -1,8 +1,8 @@
 # Start the backend
 
 The backend is the program that holds the platform's logic. Web pages and other tools talk to
-it through its API. There is no web page yet: it arrives with the next task. Nothing connects
-to IBKR, and no order can be placed.
+it through its API. The [setup page](setup-page.md) is the web page that uses it. Nothing
+connects to IBKR, and no order can be placed.
 
 All commands are for PowerShell, in the `BroTraders` folder with `(.venv)` active. See
 [Install and test](install.md). After an update, install again before starting.
@@ -51,7 +51,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/settings | ConvertTo-Json -Depth 6
 
 ## Change a setting
 
-The setup page will do this for you. By hand, send only what you want to change:
+The [setup page](setup-page.md) does this for you. By hand, send only what you want to change:
 
 ```powershell
 $web = @{ Origin = "http://127.0.0.1:8080" }
