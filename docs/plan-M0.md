@@ -1,6 +1,6 @@
 # Plan: M0 Foundation
 
-Status: accepted on 2026-12-05. Tasks are built and tested one at a time.
+Status: complete on 2026-12-06 (version `0.1.0`).
 
 ## 1. Outcome
 
