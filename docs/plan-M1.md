@@ -1,7 +1,6 @@
 # Plan: M1 Portfolio
 
-Status: draft for review (2026-12-06). Items marked "Proposed" were suggested by Claude and are
-not yet confirmed. Tasks are built and tested one at a time.
+Status: accepted on 2026-12-06. Tasks are built and tested one at a time.
 
 ## 1. Outcome
 
@@ -23,9 +22,9 @@ Not in M1: order entry, enforcement of risk limits, journal and notes (M2); perf
 | D4 | Connection | Automatic at backend start, retried until it succeeds. Connect and Disconnect buttons on the web page |
 | D5 | Account type | Anything other than a paper account is refused |
 
-## 3. Proposed rules
+## 3. Rules
 
-Please confirm or change these before the task that uses them.
+Suggested by Claude and confirmed on 2026-12-06.
 
 ### 3.1 Virtual budget (M1-T3)
 

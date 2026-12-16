@@ -94,7 +94,10 @@ simulated data arrive with M3.
 - Paper trading is the default. Enabling live trading requires a deliberate step.
 - The platform connects automatically when the backend starts and keeps retrying. The web
   interface can disconnect and connect.
-- Until live trading is enabled, an account that is not a paper account is refused.
+- Until live trading is enabled, an account that is not a paper account is refused. A paper
+  account is recognised by an identifier starting with `D`.
+- The client ID (default 0) and the retry delay (default 10 seconds) are settings.
+- Disconnecting on request stops the retries until the user connects again or restarts.
 
 References: [Establishing an API connection](https://www.interactivebrokers.com/docs/tws-api/doc/connectivity/establishing-an-api-connection),
 [TWS configuration for API use](https://www.interactivebrokers.com/docs/tws-api/doc/tws-settings/tws-configuration-for-api-use/introduction)
@@ -148,6 +151,14 @@ All values are configurable and recorded in the journal.
   by hand.
 - It follows results, after commissions, until reset. A manual adjustment corrects for fills
   the platform missed.
+- Budget = starting amount + net realized results since the last reset + manual adjustments.
+  Used = cost of open positions + value of unfilled entry orders. Available = budget minus
+  used, with a warning when negative.
+- Other currencies are converted to USD with IBKR's rates, a result once when recorded.
+- A reset keeps open positions counted as used. Closing a position opened before the
+  platform first ran still counts.
+- On screen, the risk of a position is the distance to its working stop times the shares. A
+  position without a stop is flagged and its whole value counts as at risk.
 - A value above these limits is accepted with a warning. The limits are fixed for now.
 - Every settings change is kept in a history with time, old value and new value. A change made
   by editing the file is recorded at the next start.
