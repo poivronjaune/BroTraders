@@ -1,8 +1,8 @@
 # Connect to IBKR
 
 The platform connects to your **paper** account through Trader Workstation (TWS) or IB
-Gateway, which must be running and logged in. For now a command tests the connection. It reads
-only the account identifier and places no order.
+Gateway, which must be running and logged in. Commands can test the connection and print the
+account data. They only read: no order is placed, changed or cancelled.
 
 ## Set up TWS or IB Gateway (once)
 
@@ -47,6 +47,47 @@ It keeps the connection, and tries again every 10 seconds (`connection.retry_sec
 TWS is closed or restarts. Each reason for failing is reported once. Stop with `Ctrl+C`.
 Messages also go to the [application log](logs.md).
 
+## Print the account data
+
+With TWS logged in to paper:
+
+```powershell
+python -m brotools.broker.account
+```
+
+The command connects, prints the net liquidation value, cash, buying power, today's profit and
+loss, balances with their exchange rates, positions, working orders and recent fills, then
+listens for a few seconds for live updates. Use `--watch` to keep showing updates until
+`Ctrl+C`. Add `--verbose` for the messages from `ib_async`.
+
+Amounts are in the account's base currency (CAD in the example below). Each balance also
+shows the rate IBKR sends, for example `1 USD = 1.44774 CAD`. A rate that IBKR did not send is
+left out rather than guessed. Daily profit and loss comes from IBKR's live PnL subscription;
+it can first appear as a live update just after the snapshot.
+
+```
+Account: DU6285381, base currency CAD
+  Net liquidation: 5520.36
+  Cash:            5521.87
+  Buying power:    18293.63
+  Daily PnL:       0.0
+  Balance:         6811.19 CAD (1 CAD = 1 CAD)
+  Balance:         -890.4758 USD (1 USD = 1.44774 CAD)
+
+Positions:
+  (none)
+
+Open orders:
+  (none)
+
+Fills:
+  (none)
+```
+
+Working orders include orders entered by hand in TWS, not only those sent by the platform.
+Fills and commissions may arrive separately: a commission is shown when IBKR has sent it.
+No order can be sent by this version.
+
 ## Checklist for this version
 
 | # | Do | Expect |
@@ -58,6 +99,10 @@ Messages also go to the [application log](logs.md).
 | 5 | With `--watch` connected, run the test in a second window | Refused: client ID 0 is already in use |
 | 6 | Optional: unplug the network while connected, then restore it | Warns that TWS lost its connection to IBKR |
 | 7 | Leave `--watch` running over the daily restart of TWS | It reconnects |
+| 8 | Run `python -m brotools.broker.account` | Values match the TWS account window; rates are shown for each currency |
+| 9 | Enter an order by hand in TWS, then run the command again | The order is listed as working, with no platform reference |
+| 10 | Keep `--watch` running while that order fills and a commission appears | Fill and commission are printed as live events |
+| 11 | Run the command with Read-Only API enabled | The same data is still readable |
 
 ## Problems
 

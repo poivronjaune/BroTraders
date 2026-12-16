@@ -20,8 +20,10 @@ from .models import (
     Position,
 )
 
-# What a listener receives.
-BrokerEvent = ConnectionStatus | Order | Execution | Commission
+# What a listener receives. Account and position changes arrive as events too,
+# so the web page can update without polling the broker.
+BrokerEvent = ConnectionStatus | AccountSummary | Position | Order | Execution | Commission
+
 Listener = Callable[[BrokerEvent], None]
 
 
