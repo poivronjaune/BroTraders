@@ -13,8 +13,8 @@ How to install and use the trading platform. Pages are added with each feature, 
 - [The setup page](setup-page.md)
 
 The platform can be installed, tested and configured, its backend can be started, and its
-settings can be viewed and changed in a web page. A command tests the connection to your IBKR
-paper account. The backend and web page do not connect yet.
+settings can be viewed and changed in a web page. Commands test the connection to your IBKR
+paper account and read account data. The backend and web page do not connect yet.
 
 To use it for the first time, follow the pages in this order: Install and test, Settings (to
 review the defaults), Start the backend, then The setup page.

@@ -1,19 +1,30 @@
-"""The IBKR connection through TWS or IB Gateway (M1-T1).
+"""The IBKR connection through TWS or IB Gateway (M1-T1, M1-T2).
 
-This is the only part of the platform that uses ``ib_async``. Connecting reads
-nothing from the account but its identifier, which must be a paper account
-(PRD 5). Account data arrives in M1-T2 and orders in M2.
+This is the only part of the platform that uses ``ib_async``. It reads account
+data only after the account is known to be a paper account (PRD 5). Orders are
+still refused until M2.
 """
 
 import asyncio
 import logging
+import time
 from collections.abc import Callable
+from typing import Any
 
-from ib_async import IB, StartupFetch
+from ib_async import IB, AccountValue, StartupFetch
 
 from ..common.settings import ConnectionSettings
-from .interface import Broker, BrokerError, Listener, OrderError
-from .models import AccountType, ConnectionState, ConnectionStatus
+from . import account as convert
+from .interface import Broker, BrokerError, Listener, NotConnectedError, OrderError
+from .models import (
+    AccountSummary,
+    AccountType,
+    ConnectionState,
+    ConnectionStatus,
+    Execution,
+    Order,
+    Position,
+)
 
 TIMEOUT_SECONDS = 10
 
@@ -24,6 +35,14 @@ CLIENT_ID_IN_USE = 326
 
 SERVER_LOST_MESSAGE = (
     "TWS or IB Gateway has lost its connection to IBKR. Data may be out of date"
+)
+
+# Summary tags that are worth waking listeners for.
+SUMMARY_TAGS = frozenset(
+    {
+        "NetLiquidation", "TotalCashValue", "BuyingPower", "CashBalance",
+        "ExchangeRate", "RealizedPnL", "UnrealizedPnL",
+    }
 )
 
 log = logging.getLogger(__name__)
@@ -55,8 +74,27 @@ class IbkrBroker(Broker):
         self._status = ConnectionStatus(state=ConnectionState.DISCONNECTED)
         self._lock = asyncio.Lock()
         self._refusal = ""  # what TWS said while refusing a connection
+
+        # Caches of live data, all keyed by IBKR's own identifiers.
+        self._account_rows: dict[tuple[str, str, str], AccountValue] = {}
+        self._prices: dict[int, Any] = {}  # PortfolioItem by conId
+        self._pnl_single: dict[int, Any] = {}  # PnLSingle by conId
+        self._account_task: asyncio.Future | None = None
+        self._feeds_started = False
+        self._last_summary_event = 0.0
+
         self._ib.disconnectedEvent += self._on_disconnected
         self._ib.errorEvent += self._on_error
+        self._listen("accountSummaryEvent", self._on_account_value)
+        self._listen("accountValueEvent", self._on_account_value)
+        self._listen("positionEvent", self._on_position)
+        self._listen("updatePortfolioEvent", self._on_portfolio)
+        self._listen("pnlEvent", self._on_pnl)
+        self._listen("pnlSingleEvent", self._on_pnl_single)
+        self._listen("openOrderEvent", self._on_trade)
+        self._listen("orderStatusEvent", self._on_trade)
+        self._listen("execDetailsEvent", self._on_exec_details)
+        self._listen("commissionReportEvent", self._on_commission)
 
     @property
     def address(self) -> str:
@@ -97,11 +135,17 @@ class IbkrBroker(Broker):
             self._set(
                 ConnectionState.CONNECTED, account_type=kind, account_id=accounts[0]
             )
+            # Only now, after the paper check, read account data.
+            try:
+                await self._start_feeds()
+            except Exception:
+                log.exception("Could not start account data subscriptions")
             return self._status
 
     async def disconnect(self) -> None:
         # The status first, so that this is not reported as a lost connection.
         self._set(ConnectionState.DISCONNECTED)
+        self._stop_feeds()
         await self._close()
 
     def subscribe(self, listener: Listener) -> Callable[[], None]:
@@ -113,22 +157,113 @@ class IbkrBroker(Broker):
 
         return unsubscribe
 
-    # Not built yet
+    # Queries
 
-    async def account_summary(self):
-        raise BrokerError("Reading the account arrives in M1-T2")
+    async def account_summary(self) -> AccountSummary:
+        account = self._require_connection()
+        await self._start_feeds()
 
-    async def positions(self):
-        raise BrokerError("Reading positions arrives in M1-T2")
+        values = list(await self._summary_values(account))
+        updates = self._cached_values(account)
+        if not updates and hasattr(self._ib, "accountValues"):
+            # The account-update stream can take a moment after connecting.
+            for _ in range(20):
+                await asyncio.sleep(0.05)
+                updates = self._cached_values(account)
+                if updates:
+                    break
+        values.extend(updates)
+        for value in values:
+            self._cache_value(value)
 
-    async def open_orders(self):
-        raise BrokerError("Reading orders arrives in M1-T2")
+        pnls = self._subscribed("pnl", account)
+        return convert.account_summary(
+            values, account, pnls[0] if pnls else None
+        )
 
-    async def executions(self):
-        raise BrokerError("Reading fills arrives in M1-T2")
+    async def positions(self) -> list[Position]:
+        account = self._require_connection()
+        try:
+            await self._ib.reqPositionsAsync()
+            rows = list(self._ib.positions(account))
+            items = list(self._ib.portfolio(account))
+        except Exception as error:
+            raise BrokerError(f"Cannot read positions: {error}") from error
+
+        for item in items:
+            con_id = item.contract.conId
+            if con_id:
+                self._prices[con_id] = item
+        for row in rows:
+            con_id = row.contract.conId
+            if con_id and con_id not in self._pnl_single:
+                method = getattr(self._ib, "reqPnLSingle", None)
+                if callable(method):
+                    try:
+                        method(account, "", con_id)
+                    except Exception:
+                        log.debug("No per-position PnL for %s", con_id, exc_info=True)
+
+        prices = {item.contract.conId: item for item in items}
+        result = []
+        for row in rows:
+            if not row.position:
+                continue
+            con_id = row.contract.conId
+            try:
+                result.append(
+                    convert.position(
+                        row,
+                        prices.get(con_id) or self._prices.get(con_id),
+                        self._pnl_single.get(con_id),
+                    )
+                )
+            except (ValueError, ArithmeticError) as error:
+                log.warning("Ignoring an unreadable position: %s", error)
+        return result
+
+    async def open_orders(self) -> list[Order]:
+        self._require_connection()
+        try:
+            # all, not just this client: orders entered by hand must be visible.
+            trades = await self._ib.reqAllOpenOrdersAsync()
+        except Exception as error:
+            raise BrokerError(f"Cannot read open orders: {error}") from error
+
+        orders: dict[str, Order] = {}
+        for trade in trades:
+            if trade.isDone():
+                continue
+            try:
+                found = convert.order(trade)
+            except (ValueError, ArithmeticError) as error:
+                log.warning("Ignoring an unreadable order: %s", error)
+                continue
+            orders.setdefault(found.broker_order_id, found)
+        return list(orders.values())
+
+    async def executions(self) -> list[Execution]:
+        self._require_connection()
+        try:
+            fills = await self._ib.reqExecutionsAsync()
+        except Exception as error:
+            raise BrokerError(f"Cannot read fills: {error}") from error
+
+        executions: dict[str, Execution] = {}
+        for fill in fills:
+            try:
+                found = convert.execution(fill)
+            except (ValueError, ArithmeticError) as error:
+                log.warning("Ignoring an unreadable fill: %s", error)
+                continue
+            # A repeated or corrected execId must never count twice.
+            executions.setdefault(found.execution_id, found)
+        return list(executions.values())
 
     async def find_instruments(self, symbol):
         raise BrokerError("Instrument search arrives in M2")
+
+    # Commands. Returning does not mean filled: follow the events.
 
     async def place_order(self, request):
         raise OrderError("Orders arrive in M2")
@@ -142,7 +277,7 @@ class IbkrBroker(Broker):
     async def cancel_order(self, broker_order_id):
         raise OrderError("Orders arrive in M2")
 
-    # Internal
+    # Internal: connection
 
     async def _close(self) -> None:
         self._ib.disconnect()
@@ -197,6 +332,7 @@ class IbkrBroker(Broker):
                 ConnectionState.DISCONNECTED,
                 message=f"The connection to {self.address} was lost",
             )
+        self._stop_feeds()
 
     def _set(self, state: ConnectionState, **values) -> None:
         self._publish(ConnectionStatus(state=state, **values))
@@ -208,8 +344,187 @@ class IbkrBroker(Broker):
         if status == self._status:
             return
         self._status = status
+        self._emit(status)
+
+    # Internal: account data
+
+    def _require_connection(self) -> str:
+        if self._status.state is not ConnectionState.CONNECTED:
+            raise NotConnectedError(f"Not connected to {self.address}")
+        account = self._status.account_id
+        if not account:
+            raise BrokerError(f"{self.address} reported no account identifier")
+        return account
+
+    def _listen(self, name: str, handler: Callable) -> None:
+        event = getattr(self._ib, name, None)
+        if event is not None:
+            event += handler
+
+    def _emit(self, event: object) -> None:
         for listener in list(self._listeners):
             try:
-                listener(status)
+                listener(event)
             except Exception:
                 log.exception("A broker event listener failed")
+
+    async def _start_feeds(self) -> None:
+        """Start the subscriptions that keep account data up to date."""
+        if self._feeds_started:
+            return
+        account = self._status.account_id
+        if not account:
+            return
+        self._feeds_started = True
+
+        method = getattr(self._ib, "reqAccountSummaryAsync", None)
+        if callable(method):
+            try:
+                for value in await method():
+                    self._cache_value(value)
+            except Exception:
+                log.debug("Account summary request failed", exc_info=True)
+
+        # reqAccountUpdatesAsync returns a Future only when its answer has
+        # arrived. Do not wait for it: the values stream in as it runs.
+        method = getattr(self._ib, "reqAccountUpdatesAsync", None)
+        if callable(method):
+            try:
+                future = method(account)
+                if asyncio.isfuture(future):
+                    self._account_task = future
+                    future.add_done_callback(self._account_done)
+                elif asyncio.iscoroutine(future):
+                    self._account_task = asyncio.ensure_future(future)
+            except Exception:
+                log.debug("Account updates subscription failed", exc_info=True)
+
+        method = getattr(self._ib, "reqPnL", None)
+        if callable(method):
+            try:
+                method(account)
+            except Exception:
+                log.debug("Daily PnL subscription failed", exc_info=True)
+
+    def _account_done(self, task: asyncio.Future) -> None:
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is not None:
+            log.debug("Account updates stopped: %s", error)
+
+    def _stop_feeds(self) -> None:
+        task, self._account_task = self._account_task, None
+        if task is not None and asyncio.isfuture(task) and not task.done():
+            task.cancel()
+        self._feeds_started = False
+        self._account_rows.clear()
+        self._prices.clear()
+        self._pnl_single.clear()
+
+    def _cache_value(self, value: AccountValue) -> None:
+        self._account_rows[(value.account, value.tag, value.currency)] = value
+
+    def _cached_values(self, account: str) -> list[AccountValue]:
+        return [
+            value for (owner, _, _), value in self._account_rows.items()
+            if owner in (account, "All", "")
+        ]
+
+    async def _summary_values(self, account: str) -> list[AccountValue]:
+        method = getattr(self._ib, "accountSummaryAsync", None)
+        if callable(method):
+            try:
+                return list(await method(account))
+            except TypeError:
+                return list(await method())
+            except Exception:
+                log.debug("Could not read the account summary", exc_info=True)
+        method = getattr(self._ib, "accountSummary", None)
+        if callable(method):
+            return list(method(account))
+        return []
+
+    def _subscribed(self, name: str, account: str) -> list[Any]:
+        method = getattr(self._ib, name, None)
+        return list(method(account)) if callable(method) else []
+
+    def _emit_summary(self, force: bool = False) -> None:
+        account = self._status.account_id
+        if not account or self._status.state is not ConnectionState.CONNECTED:
+            return
+        now = time.monotonic()
+        if not force and now - self._last_summary_event < 1.0:
+            return
+        self._last_summary_event = now
+        pnls = self._subscribed("pnl", account)
+        try:
+            summary = convert.account_summary(
+                self._cached_values(account), account, pnls[0] if pnls else None
+            )
+        except (ValueError, ArithmeticError) as error:
+            log.warning("Could not convert an account update: %s", error)
+            return
+        self._emit(summary)
+
+    def _emit_position(self, row: Any) -> None:
+        if not row.position:
+            return
+        con_id = row.contract.conId
+        try:
+            found = convert.position(
+                row, self._prices.get(con_id), self._pnl_single.get(con_id)
+            )
+        except (ValueError, ArithmeticError) as error:
+            log.warning("Could not convert a position update: %s", error)
+            return
+        self._emit(found)
+
+    def _emit_position_for(self, con_id: int) -> None:
+        account = self._status.account_id
+        if not account:
+            return
+        for row in self._subscribed("positions", account):
+            if row.contract.conId == con_id:
+                self._emit_position(row)
+                return
+
+    # Internal: live events
+
+    def _on_account_value(self, value: AccountValue) -> None:
+        self._cache_value(value)
+        if value.tag in SUMMARY_TAGS:
+            self._emit_summary()
+
+    def _on_pnl(self, entry: Any) -> None:
+        self._emit_summary(force=True)
+
+    def _on_pnl_single(self, entry: Any) -> None:
+        self._pnl_single[entry.conId] = entry
+        self._emit_position_for(entry.conId)
+
+    def _on_position(self, row: Any) -> None:
+        self._emit_position(row)
+
+    def _on_portfolio(self, item: Any) -> None:
+        self._prices[item.contract.conId] = item
+        self._emit_position_for(item.contract.conId)
+
+    def _on_trade(self, trade: Any) -> None:
+        try:
+            self._emit(convert.order(trade))
+        except (ValueError, ArithmeticError) as error:
+            log.warning("Could not convert an order update: %s", error)
+
+    def _on_exec_details(self, trade: Any, fill: Any) -> None:
+        reference = getattr(getattr(trade, "order", None), "orderRef", None)
+        try:
+            self._emit(convert.execution(fill, reference))
+        except (ValueError, ArithmeticError) as error:
+            log.warning("Could not convert a fill: %s", error)
+
+    def _on_commission(self, trade: Any, fill: Any, report: Any) -> None:
+        try:
+            self._emit(convert.commission(fill, report))
+        except (ValueError, ArithmeticError) as error:
+            log.warning("Could not convert a commission: %s", error)
