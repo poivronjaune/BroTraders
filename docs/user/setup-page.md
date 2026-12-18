@@ -1,7 +1,7 @@
 # The setup page
 
 The setup page ("Bro Traders") shows your settings and lets you change them in the browser.
-Nothing connects to IBKR, and no order can be placed.
+Select **Setup** from the [Account page](account-page.md).
 
 All commands are for PowerShell, in the `BroTraders` folder with `(.venv)` active. See
 [Install and test](install.md). After an update, install again first.
@@ -24,8 +24,8 @@ Two programs run side by side, each in its own PowerShell window:
 
    It prints `Bro Traders web page: http://127.0.0.1:8080`.
 
-Then open <http://127.0.0.1:8080> in your browser. Leave both windows open while you use the
-page. Press Ctrl+C in a window to stop it.
+Then open <http://127.0.0.1:8080/setup.html> in your browser. Leave both windows open
+while you use the page. Press Ctrl+C in a window to stop it.
 
 The page works with no internet connection: it loads nothing from other sites.
 
@@ -37,7 +37,7 @@ At the top, four labels:
 |---|---|
 | Version | Version of the running backend |
 | Account: PAPER | The account mode. Only paper trading exists for now |
-| IBKR: not connected | The IBKR connection comes in a later milestone |
+| IBKR | Whether the backend is connected to IBKR |
 | Backend | When the backend started, or `not reachable` if it is not running |
 
 Below them are your settings, grouped as in [Settings](settings.md). Each has a short
@@ -92,7 +92,7 @@ If you change `api.port`, edit the number in `web\config.js` too.
 | `Backend: not reachable` after a change of `api.port` | Edit the port in `web\config.js` |
 | The settings file is invalid | The page lists the problems. Correct `config\settings.yaml`, then reload the page |
 | `Changes are accepted from the web client only` | You opened the page at another address or port. Use <http://127.0.0.1:8080> or <http://localhost:8080> |
-| `Open this page through the web server` | You opened `index.html` as a file. Start `python web\serve.py` and use the address above |
+| `Open this page through the web server` | You opened `setup.html` as a file. Start `python web\serve.py` and use the address above |
 | The page looks old after an update | Reload with Ctrl+F5 |
 
 Requests from a wrong address, and settings that cannot be saved, are written to
