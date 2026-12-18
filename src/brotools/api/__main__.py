@@ -35,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
             proxy_headers=False,
             server_header=False,
             ws="websockets-sansio",
+            # On Windows, Proactor can raise WinError 10054 while shutting down
+            # a socket that a browser has already reset.
+            loop="asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
         )
     except SettingsError:
         return 1  # already logged

@@ -307,6 +307,24 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .account-heading .page-title { margin: 0; }
 .account-heading .intro { margin: 4px 0 0; }
 .account-page #stale { margin-top: 12px; }
+.account-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account-notice .notice-close {
+  flex: none;
+  margin-left: auto;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--error);
+  background: transparent;
+  border-color: currentColor;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.account-notice .notice-close:hover { background: var(--error-bg); }
 .account-page .card { padding-bottom: 16px; }
 .account-page .warning {
   color: var(--warn);

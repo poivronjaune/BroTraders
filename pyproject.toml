@@ -18,6 +18,10 @@ dependencies = [
     "websockets>=15,<17",
 ]
 
+[project.scripts]
+backend = "brotools.api.__main__:main"
+frontend = "brotools.web_client:main"
+
 [project.optional-dependencies]
 dev = [
     "httpx2>=2,<3",  # used by the FastAPI test client

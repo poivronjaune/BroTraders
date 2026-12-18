@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bro Traders</title>
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32">
   <link rel="stylesheet" href="css/style.css">
   <script src="config.js"></script>
   <script src="js/api.js" defer></script>
@@ -38,7 +39,10 @@
     <p class="help">Last broker update: <time id="last-update">—</time></p>
 
     <p class="banner" id="stale" role="status">Waiting for live account data.</p>
-    <p class="banner" id="action-message" role="status" hidden></p>
+    <div class="banner account-notice" id="action-message" hidden>
+      <span id="action-message-text" role="status"></span>
+      <button class="notice-close" id="close-action-message" type="button" aria-label="Dismiss message">×</button>
+    </div>
     <section class="warnings" aria-labelledby="warnings-title" id="account-warnings" hidden>
       <h3 id="warnings-title">Warnings</h3>
       <ul id="warning-list"></ul>

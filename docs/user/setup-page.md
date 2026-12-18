@@ -13,13 +13,13 @@ Two programs run side by side, each in its own PowerShell window:
 1. The backend (see [Start the backend](start.md)):
 
    ```powershell
-   python -m brotools.api
+   backend
    ```
 
 2. The web page server:
 
    ```powershell
-   python web\serve.py
+   frontend
    ```
 
    It prints `Bro Traders web page: http://127.0.0.1:8080`.

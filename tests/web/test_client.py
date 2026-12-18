@@ -2,6 +2,8 @@
 
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -106,6 +108,60 @@ def test_navigation_keeps_account_and_setup_separate():
     assert 'src="js/account.js"' in account
     assert 'src="js/setup.js"' in setup
     assert 'id="settings-form"' not in account
+
+
+def test_connection_notice_follows_live_status_and_stays_dismissed():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is needed to execute the account page script")
+    script = """
+const assert = require("node:assert/strict");
+const elements = new Map();
+const element = (id) => {
+  if (!elements.has(id)) {
+    elements.set(id, { textContent: "", hidden: false, classList: { toggle() {} },
+      replaceChildren() {}, removeAttribute() {}, append() {},
+      addEventListener(_, callback) { this.click = callback; } });
+  }
+  return elements.get(id);
+};
+const socket = {};
+const snapshot = (state) => ({
+  connection: { state }, stale: state !== "connected",
+  risk: { positions: [] }, budget: { commissions: {} }, warnings: [], positions: [], orders: [],
+});
+const send = (state) => socket.onmessage({
+  data: JSON.stringify({ type: "snapshot", data: snapshot(state) }),
+});
+global.window = { BroApi: {
+  accountStream: () => socket, status: async () => ({ version: "test" }),
+  account: async () => snapshot("disconnected"),
+  connect: async () => { send("connecting"); return {}; },
+  disconnect: async () => { send("disconnected"); return {}; },
+} };
+global.document = { getElementById: element, createElement: () => element(Symbol()) };
+global.location = { protocol: "http:" };
+global.setTimeout = global.setInterval = () => 0;
+require(process.argv[1]);
+(async () => {
+  send("disconnected");
+  await element("connect").click();
+  assert.equal(element("action-message-text").textContent, "Connection requested.");
+  send("connected");
+  assert.equal(element("chip-broker").textContent, "IBKR: connected");
+  assert.equal(element("action-message-text").textContent, "Connected to IBKR.");
+  element("close-action-message").click();
+  assert.equal(element("action-message").hidden, true);
+  await element("disconnect").click();
+  await element("connect").click();
+  element("close-action-message").click();
+  send("connected");
+  assert.equal(element("action-message").hidden, true);
+})();
+"""
+    result = subprocess.run([node, "-e", script, str(WEB / "js" / "account.js")],
+                            capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
 
 
 def test_page_loads_nothing_from_the_internet():

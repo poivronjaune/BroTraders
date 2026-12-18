@@ -9,16 +9,20 @@ Log in to [paper TWS or IB Gateway](connect.md). With `(.venv)` active, run
 these commands in two PowerShell windows:
 
 ```powershell
-python -m brotools.api
+backend
 ```
 
 ```powershell
-python web\serve.py
+frontend
 ```
 
 Open <http://127.0.0.1:8080>. The backend connects to IBKR automatically.
 **Disconnect** closes the broker connection and pauses retries; **Connect**
 resumes them. The page does not send trading orders.
+
+If the commands are missing, reinstall the editable package with
+`python -m pip install --no-deps -e .` from the repository. You can also use
+`python -m brotools.api` and `python web\serve.py` directly.
 
 ## Read the figures
 
