@@ -32,6 +32,7 @@ TIMEOUT_SECONDS = 10
 SERVER_LOST = 1100
 SERVER_RESTORED = (1101, 1102)
 CLIENT_ID_IN_USE = 326
+ACCOUNT_TOTALS = {"NetLiquidation", "TotalCashValue", "BuyingPower"}
 
 SERVER_LOST_MESSAGE = (
     "TWS or IB Gateway has lost its connection to IBKR. Data may be out of date"
@@ -181,13 +182,19 @@ class IbkrBroker(Broker):
                 if updates:
                     break
         values.extend(updates)
+        if not ACCOUNT_TOTALS <= {
+            value.tag for value in values
+            if value.account == account and convert.optional_decimal(value.value) is not None
+        }:
+            raise BrokerError("IBKR has not returned all account totals")
         for value in values:
             self._cache_value(value)
 
         pnls = self._subscribed("pnl", account)
-        return convert.account_summary(
-            values, account, pnls[0] if pnls else None
-        )
+        try:
+            return convert.account_summary(values, account, pnls[0] if pnls else None)
+        except (ValueError, ArithmeticError) as error:
+            raise BrokerError("IBKR returned unreadable account totals") from error
 
     async def positions(self) -> list[Position]:
         account = self._require_connection()
@@ -520,6 +527,8 @@ class IbkrBroker(Broker):
         self._emit_position_for(item.contract.conId)
 
     def _on_trade(self, trade: Any) -> None:
+        if not self._status.account_id or trade.order.account not in ("", self._status.account_id):
+            return
         try:
             self._emit(convert.order(trade))
         except (ValueError, ArithmeticError) as error:

@@ -1,8 +1,9 @@
 # Start the backend
 
 The backend is the program that holds the platform's logic. Web pages and other tools talk to
-it through its API. The [setup page](setup-page.md) is the web page that uses it. Nothing
-connects to IBKR yet ([test the connection](connect.md) separately), and no order can be placed.
+it through its API. It connects to paper TWS or IB Gateway automatically, even when the
+[setup page](setup-page.md) is closed. See [Connect to IBKR](connect.md) for TWS setup.
+The API has no order commands.
 
 All commands are for PowerShell, in the `BroTraders` folder with `(.venv)` active. See
 [Install and test](install.md). After an update, install again before starting.
@@ -22,6 +23,7 @@ Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 
 Leave the window open while you use it. Press Ctrl+C to stop. If the settings file is invalid,
 the backend lists the problems and does not start.
+If TWS is offline, the backend remains usable and retries every `connection.retry_seconds`.
 
 The first start after an update can log new settings as changed `from null`. These are
 settings that did not exist before, recorded with their values.
@@ -38,10 +40,36 @@ Invoke-RestMethod http://127.0.0.1:8000/api/status
 |---|---|
 | `version` | Version of the running backend |
 | `account_mode` | `paper`. Empty if the settings file is invalid |
-| `broker` | `not_connected`: the IBKR connection comes later |
+| `broker` | `not_connected`, `connecting` or `connected` |
+| `connection` | IBKR state, paper account identifier when known, and any connection message |
 | `settings_ok`, `problems` | Whether the settings file is valid, and what is wrong |
 | `warnings` | Aggressive or risky settings (see [Settings](settings.md)) |
 | `time`, `started_at` | Backend time now and when it started, in UTC |
+
+## Read the account and manage the virtual budget
+
+```powershell
+$api = "http://127.0.0.1:8000/api"
+$web = @{ Origin = "http://127.0.0.1:8080" }
+Invoke-RestMethod "$api/account"
+Invoke-RestMethod "$api/broker/disconnect" -Method Post -Headers $web
+Invoke-RestMethod "$api/broker/connect" -Method Post -Headers $web
+Invoke-RestMethod "$api/budget/adjustment" -Method Post -Headers $web `
+    -ContentType "application/json" -Body '{"amount_usd":"-25.50","note":"Missed fill"}'
+Invoke-RestMethod "$api/budget/reset" -Method Post -Headers $web `
+    -ContentType "application/json" -Body '{"note":"New tracking period"}'
+```
+
+Disconnect pauses automatic retries until Connect or a backend restart. Connect starts or
+resumes retries; use `/api/status` to see when the connection is ready.
+The [budget](budget.md) remains available while disconnected. The account response marks
+last-known broker data with `stale` and `stale_reason`; `broker_updated_at` is empty before
+the first snapshot. Money and quantities are JSON strings to preserve decimal precision.
+
+The WebSocket at `ws://127.0.0.1:8000/api/stream` sends an initial
+`{"type":"snapshot","data":{...}}` message and more snapshots as account, connection or
+budget data changes. `data` has the same shape as `GET /api/account`. The stream is
+read-only and requires an allowed `Origin`. Use the configured port if it differs.
 
 ## Read the settings
 
@@ -71,7 +99,8 @@ and written to the [settings history](logs.md).
 ## Who can use it
 
 - Only this computer. The backend listens on `127.0.0.1` and has no option to do otherwise.
-- Changes are accepted only with the `Origin` of the web client (`api.web_origins`). A browser
+- Changes and WebSocket connections are accepted only with the `Origin` of the web client
+  (`api.web_origins`). A browser
   adds it by itself, so another web page open in your browser cannot change your settings.
 - This protects against web pages, not against other programs on your computer. Such a program
   can send the same header, or edit the settings file.
@@ -82,7 +111,8 @@ There is no password yet.
 
 The backend reads the file at each request, so most edits show at once. Restart it:
 
-- after changing `api.port`, `api.web_origins` or `log.level`;
+- after editing `api.port`, `api.web_origins` or `log.level` by hand, or after changing
+  the `connection` settings;
 - to record your edit in the history (it is also recorded at the next change made through the
   API).
 

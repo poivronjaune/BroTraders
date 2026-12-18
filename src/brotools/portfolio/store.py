@@ -223,7 +223,12 @@ class PortfolioStore:
             database.execute("BEGIN")
             reset = self.last_reset()
             after = reset.created_at if reset else None
-            return reset, self.list_entries(after), self.list_executions(after)
+            entries = self.list_entries()
+            if reset:
+                index = next(index for index, entry in enumerate(entries)
+                             if entry.entry_id == reset.entry_id)
+                entries = entries[index + 1:]
+            return reset, entries, self.list_executions(after)
 
     # Executions and commissions
 

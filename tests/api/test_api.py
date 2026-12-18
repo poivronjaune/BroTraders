@@ -50,9 +50,20 @@ def folder(tmp_path):
 
 
 @pytest.fixture
-def client(file, folder):
-    app = create_app(s.ApiSettings(), file, folder, FixedClock())
+def broker_port():
+    with socket.socket() as bound:
+        bound.bind(("127.0.0.1", 0))
+        yield bound.getsockname()[1]
+
+
+@pytest.fixture
+def client(file, folder, broker_port, tmp_path):
+    file.write_text(f"connection:\n  tws_port: {broker_port}\n", encoding="utf-8")
+    app = create_app(s.ApiSettings(), file, folder, FixedClock(),
+                     portfolio_path=tmp_path / "portfolio.db")
     with TestClient(app, base_url=BASE) as test_client:
+        test_client.post("/api/broker/disconnect", headers=FROM_WEB).raise_for_status()
+        file.unlink()
         yield test_client
 
 
@@ -70,6 +81,10 @@ def test_status(client):
         "started_at": "2026-12-07T14:30:00Z",
         "account_mode": "paper",
         "broker": "not_connected",
+        "connection": {
+            "state": "disconnected", "account_type": "unknown",
+            "account_id": None, "message": None,
+        },
         "settings_ok": True,
         "problems": [],
         "warnings": [],
@@ -122,8 +137,12 @@ def test_update_changes_only_what_is_given(client, file, folder):
     assert {c.time for c in recorded} == {"2026-12-07T14:30:00+00:00"}
 
 
-def test_update_survives_a_restart(client, file, folder):
+def test_update_survives_a_restart(client, file, folder, broker_port):
     patch(client, {"account": {"virtual_budget_usd": 8000}})
+    saved = s.load_settings(file)
+    s.save_settings(saved.model_copy(update={
+        "connection": s.ConnectionSettings(tws_port=broker_port),
+    }), file)
     again = create_app(s.ApiSettings(), file, folder)
     with TestClient(again, base_url=BASE) as other:
         settings = other.get("/api/settings").json()["settings"]
@@ -380,8 +399,17 @@ def test_websockets_from_elsewhere_are_refused(client, origin):
     assert closed.value.code == 1008
 
 
-def test_configured_origin_replaces_the_default(file, folder):
+def test_websocket_rejects_a_foreign_host_even_with_an_allowed_origin(client):
+    headers = FROM_WEB | {"Host": "other.example:8000"}
+    with pytest.raises(WebSocketDisconnect) as closed:
+        with client.websocket_connect("/api/stream", headers=headers):
+            pass
+    assert closed.value.code == 1008
+
+
+def test_configured_origin_replaces_the_default(file, folder, broker_port):
     api = s.ApiSettings(port=9100, web_origins=["http://localhost:3000"])
+    file.write_text(f"connection:\n  tws_port: {broker_port}\n", encoding="utf-8")
     app = create_app(api, file, folder)
     with TestClient(app, base_url="http://127.0.0.1:9100") as client:
         allowed = client.patch(
@@ -401,7 +429,69 @@ def test_unknown_pages(client, path):
 
 def test_the_api_is_described(client):
     paths = client.get("/openapi.json").json()["paths"]
-    assert set(paths) == {"/api/status", "/api/settings"}
+    assert set(paths) == {
+        "/api/status", "/api/settings", "/api/account", "/api/broker/connect",
+        "/api/broker/disconnect", "/api/budget/reset", "/api/budget/adjustment",
+    }
+
+
+def test_account_and_live_budget_while_disconnected(client):
+    assert patch(client, {"account": {"virtual_budget_usd": 6000}}).is_success
+    with client.websocket_connect("/api/stream", headers=FROM_WEB | {"Host": "127.0.0.1:8000"}) as stream:
+        first = stream.receive_json()
+        assert first["type"] == "snapshot"
+        assert first["data"]["stale"]
+        assert first["data"]["account"] is None
+        assert first["data"]["connection"]["state"] == "disconnected"
+        assert first["data"]["budget"]["budget_usd"] == "6000.0"
+
+        reset = client.post("/api/budget/reset", headers=FROM_WEB, json={"note": "start"})
+        assert reset.status_code == 200
+        stream.receive_json()
+        adjustment = client.post("/api/budget/adjustment", headers=FROM_WEB,
+                                 json={"amount_usd": "-25.50", "note": "missed fill"})
+        assert adjustment.status_code == 200
+        latest = stream.receive_json()["data"]
+        assert latest["budget"]["budget_usd"] == "5974.50"
+        assert latest == adjustment.json() == client.get("/api/account").json()
+
+
+@pytest.mark.parametrize("amount", [None, "0", "NaN", "Infinity", True, "1e100", "oops"])
+def test_invalid_adjustments_do_not_change_the_budget(client, amount):
+    response = client.post("/api/budget/adjustment", headers=FROM_WEB,
+                           json={"amount_usd": amount})
+    assert response.status_code == 422
+    assert response.json()["problems"]
+    assert client.get("/api/account").json()["budget"]["budget_usd"] == "5000.0"
+
+
+@pytest.mark.parametrize("path", [
+    "/api/broker/connect", "/api/broker/disconnect", "/api/budget/reset",
+    "/api/budget/adjustment",
+])
+def test_account_commands_require_the_configured_origin(client, path):
+    assert client.post(path).status_code == 403
+    response = client.post(path, headers={"Origin": "https://foreign.example"})
+    assert response.status_code == 403
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_account_post_preflight(client):
+    response = client.options("/api/budget/adjustment", headers=FROM_WEB | {
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == WEB
+
+
+def test_connect_resumes_then_disconnect_stops(client):
+    response = client.post("/api/broker/connect", headers=FROM_WEB)
+    assert response.status_code == 200
+    assert response.json()["state"] == "connecting"
+    stopped = client.post("/api/broker/disconnect", headers=FROM_WEB)
+    assert stopped.json()["state"] == "disconnected"
+    assert client.get("/api/status").json()["connection"] == stopped.json()
 
 
 @pytest.mark.parametrize(
@@ -427,12 +517,13 @@ def test_invalid_settings_stop_the_start(file, folder):
     assert main(["--file", str(file), "--logs", str(folder)]) == 1
 
 
-def test_the_backend_runs_on_its_own(file, folder):
+def test_the_backend_runs_on_its_own(file, folder, broker_port):
     """Start it as a user does, with no web client, and call it over the network."""
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
-    file.write_text(f"api:\n  port: {port}\n", encoding="utf-8")
+    file.write_text(f"api:\n  port: {port}\nconnection:\n  tws_port: {broker_port}\n",
+                    encoding="utf-8")
     process = subprocess.Popen(
         [sys.executable, "-m", "brotools.api",
          "--file", str(file), "--logs", str(folder)],
@@ -453,6 +544,7 @@ def test_the_backend_runs_on_its_own(file, folder):
                     time.sleep(0.1)
             assert status.json()["version"] == brotools.__version__
             assert "server" not in status.headers
+            assert status.json()["connection"]["state"] in ("connecting", "disconnected")
 
             change = {"risk": {"risk_per_trade_pct": 0.5}}
             refused = client.patch(f"{url}/settings", json=change)
