@@ -105,7 +105,7 @@ No order can be sent by this version.
 | 11 | Run the command with Read-Only API enabled | The same data is still readable |
 
 For read-only contract lookup and a paper verification checklist, see
-[Paper trading: instruments and regular sessions](paper-trading.md).
+[Paper trading: instruments, hours and risk preview](paper-trading.md).
 
 ## Problems
 

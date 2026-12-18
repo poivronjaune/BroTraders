@@ -46,6 +46,7 @@ from ..portfolio.models import AccountView
 from ..portfolio.service import PortfolioService
 from ..portfolio.store import PortfolioError, PortfolioStore
 from ..risk.instruments import listing_block_reason
+from ..risk.preview import TradePreview, TradePreviewRequest
 from .runtime import AccountRuntime
 from .security import LocalOnly
 
@@ -254,6 +255,10 @@ def create_app(
     @app.get("/api/sessions/us")
     def us_session() -> RegularSession:
         return us_regular_session(clock)
+
+    @app.post("/api/trades/preview")
+    async def preview_trade(body: TradePreviewRequest) -> TradePreview:
+        return await account_runtime().preview(body, current())
 
     @app.post("/api/broker/connect")
     async def connect() -> ConnectionStatus:

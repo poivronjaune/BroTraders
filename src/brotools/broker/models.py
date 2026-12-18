@@ -93,6 +93,13 @@ class Instrument(_Model):
     broker_id: Text | None = None
 
 
+class PriceIncrement(_Model):
+    """Price grid from this inclusive lower edge up to the next edge."""
+
+    lower_edge: Annotated[Decimal, Field(ge=0)]
+    increment: Price
+
+
 class ConnectionStatus(_Model):
     state: ConnectionState
     account_type: AccountType = AccountType.UNKNOWN

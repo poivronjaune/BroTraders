@@ -16,7 +16,7 @@ from ib_async import IB, AccountValue, Contract, StartupFetch
 
 from ..common.settings import ConnectionSettings
 from . import account as convert
-from .instruments import qualified_stocks
+from .instruments import convert_price_increments, qualified_stocks, smart_market_rule
 from .interface import Broker, BrokerError, Listener, NotConnectedError, OrderError
 from .models import (
     INSTRUMENT_SYMBOL_PATTERN,
@@ -28,6 +28,7 @@ from .models import (
     Instrument,
     Order,
     Position,
+    PriceIncrement,
 )
 
 TIMEOUT_SECONDS = 10
@@ -238,7 +239,7 @@ class IbkrBroker(Broker):
                     )
                 )
             except (ValueError, ArithmeticError) as error:
-                log.warning("Ignoring an unreadable position: %s", error)
+                raise BrokerError("IBKR returned an unreadable position") from error
         return result
 
     async def open_orders(self) -> list[Order]:
@@ -249,15 +250,25 @@ class IbkrBroker(Broker):
         except Exception as error:
             raise BrokerError(f"Cannot read open orders: {error}") from error
 
+        open_trades = [
+            trade for trade in trades
+            if not trade.isDone() and trade.order.account in ("", account)
+        ]
+        parent_ids = {
+            (trade.order.clientId, trade.order.orderId): convert.order_id(trade.order)
+            for trade in open_trades if trade.order.orderId
+        }
         orders: dict[str, Order] = {}
-        for trade in trades:
-            if trade.isDone() or trade.order.account not in ("", account):
-                continue
+        for trade in open_trades:
             try:
                 found = convert.order(trade)
             except (ValueError, ArithmeticError) as error:
-                log.warning("Ignoring an unreadable order: %s", error)
-                continue
+                raise BrokerError("IBKR returned an unreadable open order") from error
+            source = trade.order
+            if source.parentId and not source.parentPermId:
+                parent = parent_ids.get((source.clientId, source.parentId))
+                if parent is not None:
+                    found = found.model_copy(update={"parent_id": parent})
             orders.setdefault(found.broker_order_id, found)
         return list(orders.values())
 
@@ -304,6 +315,32 @@ class IbkrBroker(Broker):
         if self.status is not status:
             raise NotConnectedError("The IBKR connection changed during lookup; try again")
         return qualified_stocks(details, symbol)
+
+    async def price_increments(self, instrument: Instrument) -> tuple[PriceIncrement, ...]:
+        self._require_connection()
+        status = self.status
+        if status.account_type is not AccountType.PAPER or status.message:
+            raise NotConnectedError(status.message or "A paper account is required for lookup")
+        if not instrument.broker_id or not instrument.broker_id.isascii() or not instrument.broker_id.isdigit():
+            raise BrokerError("A qualified IBKR contract ID is required for price increments")
+        try:
+            async with asyncio.timeout(self._timeout):
+                details = await self._ib.reqContractDetailsAsync(
+                    Contract(conId=int(instrument.broker_id), exchange="SMART"),
+                )
+                if self.status is not status:
+                    raise NotConnectedError("The IBKR connection changed during price lookup")
+                rule_id = smart_market_rule(details, instrument)
+                rows = await self._ib.reqMarketRuleAsync(rule_id)
+                if self.status is not status:
+                    raise NotConnectedError("The IBKR connection changed during price lookup")
+                return convert_price_increments(rows or ())
+        except BrokerError:
+            raise
+        except TimeoutError as error:
+            raise BrokerError("IBKR price-increment lookup timed out") from error
+        except Exception as error:
+            raise BrokerError(f"Cannot read IBKR price increments: {error}") from error
 
     # Commands. Returning does not mean filled: follow the events.
 

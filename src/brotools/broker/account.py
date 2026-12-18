@@ -151,13 +151,16 @@ def currency(value: str | None, base: str = "USD") -> str:
 
 def instrument(contract: Contract) -> Instrument:
     """The platform's instrument, without any ``ib_async`` type."""
+    code = (contract.currency or "").upper()
+    if not (len(code) == 3 and code.isascii() and code.isalpha()) or code == "ALL":
+        raise ValueError("IBKR instrument has no explicit currency")
     sec_type = (contract.secType or "STK").upper()
     kind = InstrumentKind.STOCK if sec_type in ("STK", "ETF") else InstrumentKind.OTHER
     if sec_type == "ETF":
         kind = InstrumentKind.ETF
     return Instrument(
         symbol=contract.symbol or contract.localSymbol,
-        currency=currency(contract.currency),
+        currency=code,
         kind=kind,
         exchange=contract.primaryExchange or contract.exchange or None,
         broker_id=str(contract.conId) if contract.conId else None,

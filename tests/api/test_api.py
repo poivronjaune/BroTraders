@@ -119,6 +119,35 @@ def test_regular_session_is_available_without_ibkr(client):
     }
 
 
+PREVIEW = {
+    "symbol": "SHOP", "broker_id": "195014116",
+    "entry_price": "50.00", "stop_price": "49.00", "target_price": "52.00",
+}
+
+
+def test_disconnected_trade_preview_has_no_executable_terms(client):
+    response = client.post("/api/trades/preview", headers=FROM_WEB, json=PREVIEW)
+    assert response.status_code == 200
+    result = response.json()
+    assert "Not connected to an IBKR paper account" in result["block_reasons"]
+    assert result["terms"] is result["maximum_quantity"] is None
+
+
+@pytest.mark.parametrize("invalid", [
+    {"quantity": "12"}, {"quantity": 1.5}, {"quantity": 0}, {"quantity": True},
+    {"side": "sell"}, {"entry_price": "NaN"}, {"stop_price": "-4"},
+    {"broker_id": "SHOP"}, {"outside_regular_hours": True},
+])
+def test_trade_preview_validates_api_payload(client, invalid):
+    response = client.post("/api/trades/preview", headers=FROM_WEB, json=PREVIEW | invalid)
+    assert response.status_code == 422
+
+
+def test_trade_preview_refuses_unconfigured_origin(client):
+    response = client.post("/api/trades/preview", headers={"Origin": "http://example.test"}, json=PREVIEW)
+    assert response.status_code == 403
+
+
 def test_read_settings(client, file):
     body = client.get("/api/settings").json()
     assert body["settings"] == s.Settings().model_dump()
@@ -452,7 +481,7 @@ def test_the_api_is_described(client):
     assert set(paths) == {
         "/api/status", "/api/settings", "/api/account", "/api/broker/connect",
         "/api/broker/disconnect", "/api/budget/reset", "/api/budget/adjustment",
-        "/api/instruments", "/api/sessions/us",
+        "/api/instruments", "/api/sessions/us", "/api/trades/preview",
     }
     assert set(paths["/api/instruments"]) == set(paths["/api/sessions/us"]) == {"get"}
 

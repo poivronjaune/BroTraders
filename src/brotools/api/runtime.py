@@ -4,21 +4,26 @@ import asyncio
 import logging
 import sqlite3
 from contextlib import suppress
+from datetime import datetime, timedelta
 
 from ..broker import (
     AccountSummary, BrokerError, BrokerEvent, ConnectionState, ConnectionStatus,
-    Order, Position,
+    Execution, Order, Position,
 )
 from ..broker.ibkr import IbkrBroker
 from ..broker.supervisor import ConnectionSupervisor
+from ..calendar.sessions import us_regular_session
 from ..common.settings import Settings
 from ..portfolio.models import AccountView
 from ..portfolio.service import PortfolioService
 from ..portfolio.store import PortfolioError
+from ..risk.preview import TradePreview, TradePreviewRequest, assess_preview
+from ..trading.preview import qualify_preview
 
 log = logging.getLogger(__name__)
 REFRESH_SECONDS = 5
 REQUEST_TIMEOUT = 10
+MAX_PREVIEW_SNAPSHOT_AGE = timedelta(seconds=REFRESH_SECONDS + REQUEST_TIMEOUT)
 
 
 class AccountRuntime:
@@ -36,6 +41,7 @@ class AccountRuntime:
         self._clients: set[asyncio.Queue] = set()
         self._commands = asyncio.Lock()
         self._generation = 0
+        self._snapshot_at: datetime | None = None
 
     async def run(self) -> None:
         unsubscribe = self.broker.subscribe(self._on_event)
@@ -73,6 +79,24 @@ class AccountRuntime:
             positions=self.positions, orders=self.orders, stale_reason=self.stale_reason,
         )
 
+    async def preview(self, request: TradePreviewRequest, settings: Settings) -> TradePreview:
+        qualified = await qualify_preview(self.broker, request)
+        account = self.view(settings)
+        session = us_regular_session(self.portfolio.clock)
+        if not account.stale and (
+            self._snapshot_at is None
+            or not timedelta(0) <= session.as_of - self._snapshot_at <= MAX_PREVIEW_SNAPSHOT_AGE
+        ):
+            account = account.model_copy(update={
+                "stale": True,
+                "stale_reason": "Waiting for a fresh IBKR account snapshot",
+            })
+        return assess_preview(
+            request, settings=settings, account=account, session=session,
+            instrument=qualified.instrument, increments=qualified.increments,
+            lookup_problem=qualified.problem,
+        )
+
     def subscribe(self, queue: asyncio.Queue) -> None:
         self._clients.add(queue)
         queue.put_nowait(None)
@@ -89,6 +113,7 @@ class AccountRuntime:
     def _on_event(self, event: BrokerEvent) -> None:
         if isinstance(event, ConnectionStatus):
             self._generation += 1
+            self._snapshot_at = None
             self.stale_reason = event.message
             if event.state is ConnectionState.CONNECTED and not event.message:
                 if self.summary and self.summary.account_id != event.account_id:
@@ -108,7 +133,12 @@ class AccountRuntime:
                 if position.instrument == event.instrument:
                     self.positions[index] = event
                     break
-        if isinstance(event, Order):
+        if isinstance(event, (Order, Execution)):
+            self._generation += 1
+            self._snapshot_at = None
+            status = self.broker.status
+            if status.state is ConnectionState.CONNECTED and not status.message:
+                self.stale_reason = "Waiting for a fresh IBKR snapshot after an order or fill"
             self._changed.set()
         self.notify()
 
@@ -132,6 +162,7 @@ class AccountRuntime:
         else:
             self.summary, self.positions, self.orders = summary, positions, orders
             self.stale_reason = None
+            self._snapshot_at = self.portfolio.clock.now()
         self.notify()
 
     async def stop(self, task: asyncio.Task) -> None:

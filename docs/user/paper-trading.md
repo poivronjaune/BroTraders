@@ -1,6 +1,7 @@
-# Paper trading: instruments and regular sessions
+# Paper trading: instruments, hours and risk preview
 
-M2-T1 lets you look up instruments and check market hours. It does not send orders.
+You can look up instruments, check market hours and preview a proposed trade.
+The preview does not place, approve or save orders.
 The browser trade form comes later in M2.
 
 ## Find an instrument
@@ -15,8 +16,9 @@ Invoke-RestMethod 'http://127.0.0.1:8000/api/instruments?symbol=AAPL' |
 ```
 
 Use the exact symbol shown by TWS. For a symbol with a space, encode it as `%20`
-in the URL. The response lists qualified contracts available through SMART, each with its `broker_id`
-(IBKR contract ID), `exchange` (primary listing), currency and instrument kind.
+in the URL. The response lists qualified contracts available through SMART, each
+with its `broker_id` (IBKR contract ID), `exchange` (primary listing), currency
+and instrument kind.
 For a ticker on more than one exchange, identify the intended listing by its
 primary exchange and contract ID. `SMART` routing and USD denomination don't
 establish where an instrument is listed.
@@ -45,6 +47,47 @@ and is available when IBKR is disconnected. A null `block_reason` means the
 scheduled regular session is open; the closing instant is already outside the
 session. The schedule does not report unscheduled halts.
 
+## Preview a long bracket
+
+During a US regular session, pick a qualified contract ID from instrument lookup.
+For example, with the default web client origin and backend port:
+
+```powershell
+$body = @{
+    symbol = 'SHOP'
+    broker_id = '195014116'
+    entry_price = '100.00'
+    stop_price = '99.00'
+    target_price = '102.00'
+} | ConvertTo-Json
+Invoke-RestMethod 'http://127.0.0.1:8000/api/trades/preview' `
+    -Method Post -Headers @{ Origin = 'http://127.0.0.1:8080' } `
+    -ContentType 'application/json' -Body $body | ConvertTo-Json -Depth 6
+```
+
+Use the contract ID your IBKR lookup returns. Set the `Origin` header to one of
+the web origins in your settings if you changed the default. Prices are in USD
+and must follow IBKR's price increments; the stop must be below the entry and
+the target above it. Omit `quantity` for suggested sizing, or add a whole
+number such as `quantity = 5` to review a smaller size.
+
+- `maximum_quantity` is the largest whole-share size permitted by the financial
+  limits at review time. A zero means even one share does not fit. A null means
+  the preview was blocked before sizing.
+- `terms` describes the buy limit, stop-market and limit target if the preview
+  passed. `block_reasons` explains a refusal; blocked previews have no terms.
+- `estimate` shows entry value, commission for each leg, loss at the stop and
+  reward at the target after the relevant commissions. Stop and target costs
+  are alternatives. The estimate excludes regulatory fees and slippage or gaps,
+  and excludes exchange and clearing fees on the tiered plan.
+- `warnings` describes advisory settings or high estimated costs. The cost
+  warning compares the more expensive round trip with gross stop risk.
+
+Eligibility uses the current paper-account snapshot. An existing position or
+armed entry in the same contract blocks another trade, including one entered
+in TWS. A missing price, exchange rate or daily P&L needed for the checks blocks
+sizing. See [Virtual budget and risk](budget.md) for how exposure is counted.
+
 ## Verify on IBKR paper
 
 1. Look up `AAPL` and `SPY`; compare their contract IDs and primary exchanges with
@@ -55,3 +98,6 @@ session. The schedule does not report unscheduled halts.
 3. Try a ticker that doesn't exist and confirm the result is empty. Disconnect
    from IBKR in the Account page and confirm lookup reports the disconnection
    while the regular-session endpoint still responds.
+4. With a fresh account snapshot in a regular session, preview a valid bracket
+   and retry with an off-increment price or more shares than the suggested size.
+   Check the block reasons and confirm no new orders appear in TWS.

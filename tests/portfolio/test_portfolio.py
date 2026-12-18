@@ -133,6 +133,40 @@ def test_budget_reserves_only_new_exposure_and_flags_missing_prices(service):
     assert result.unknown_order_value
 
 
+@pytest.mark.parametrize("link", [{"parent_id": "99"}, {"oca_group": "stop-target"}])
+def test_mutually_exclusive_exits_use_the_same_closing_shares(service, link):
+    position = Position(instrument=STOCK, quantity=D(5), average_cost=D(20))
+    stop = order("1", Side.SELL, 5, order_type=OrderType.STOP, stop_price=D(15), **link)
+    target = order("2", Side.SELL, 5, order_type=OrderType.LIMIT, limit_price=D(25), **link)
+    result = budget(service, [position], [stop, target])
+    assert result.open_order_reserve_usd == 0
+    assert not result.unknown_order_value
+    oversized_target = target.model_copy(update={"quantity": D(7)})
+    result = budget(service, [position], [stop, oversized_target])
+    assert result.open_order_reserve_usd == D(50)
+
+
+def test_partial_parent_reserves_remainder_and_children_do_not_hide_a_separate_order(service):
+    position = Position(instrument=STOCK, quantity=D(4), average_cost=D(20))
+    parent = order("1", Side.BUY, 10, order_type=OrderType.LIMIT,
+                   limit_price=D(20), filled_quantity=D(4))
+    stop = order("2", Side.SELL, 10, order_type=OrderType.STOP, stop_price=D(15), parent_id="1")
+    target = order("3", Side.SELL, 10, order_type=OrderType.LIMIT, limit_price=D(30), parent_id="1")
+    separate = order("4", Side.SELL, 1, order_type=OrderType.LIMIT, limit_price=D(25))
+    assert budget(service, [position], [parent, stop, target]).open_order_reserve_usd == D(120)
+    assert budget(service, [position], [parent, stop, target, separate]).open_order_reserve_usd == D(145)
+
+
+def test_unknown_position_cost_and_unvalued_entry_make_budget_incomplete(service):
+    position = Position(instrument=STOCK, quantity=D(1), average_cost=D(0))
+    derivative = order("1", Side.BUY, 1, order_type=OrderType.LIMIT, limit_price=D(5))
+    derivative = derivative.model_copy(update={
+        "instrument": STOCK.model_copy(update={"kind": InstrumentKind.OTHER}),
+    })
+    assert budget(service, [position]).unknown_order_value
+    assert budget(service, orders=[derivative]).unknown_order_value
+
+
 def test_risk_partially_protected_and_daily_loss_in_usd(service):
     position = Position(instrument=STOCK, quantity=D(10), average_cost=D(20), market_price=D(25))
     stop = order("1", Side.SELL, 4, order_type=OrderType.STOP, stop_price=D(20))

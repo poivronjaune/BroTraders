@@ -25,6 +25,7 @@ from .models import (
     OrderStatus,
     OrderType,
     Position,
+    PriceIncrement,
     Side,
     TimeInForce,
 )
@@ -52,6 +53,7 @@ __all__ = [
     "OrderStatus",
     "OrderType",
     "Position",
+    "PriceIncrement",
     "Side",
     "TimeInForce",
 ]

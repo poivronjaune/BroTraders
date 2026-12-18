@@ -18,6 +18,7 @@ from .models import (
     Order,
     OrderRequest,
     Position,
+    PriceIncrement,
 )
 
 # What a listener receives. Account and position changes arrive as events too,
@@ -76,6 +77,10 @@ class Broker(ABC):
         Return a stable broker ID for each listing and leave its exchange unknown
         if the broker cannot verify the primary listing venue.
         """
+
+    @abstractmethod
+    async def price_increments(self, instrument: Instrument) -> tuple[PriceIncrement, ...]:
+        """Price increments for the qualified instrument and intended routing."""
 
     # Commands. Returning does not mean filled: follow the events.
 

@@ -199,7 +199,7 @@ class PortfolioService:
             warnings.append("Available budget is negative")
         if budget.unknown_order_value:
             warnings.append(
-                "Used budget is incomplete: a position or entry order lacks a price or exchange rate"
+                "Used budget is incomplete: a position or entry order could not be valued"
             )
         if budget.unconverted_realized_count:
             warnings.append(

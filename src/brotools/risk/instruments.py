@@ -6,6 +6,9 @@ from ..broker import Instrument, InstrumentKind
 US_LISTING_EXCHANGES = frozenset({
     "NYSE", "NASDAQ", "ISLAND", "AMEX", "NYSEAMER", "ARCA", "BATS",
 })
+CANADIAN_LISTING_EXCHANGES = frozenset({
+    "TSE", "TSX", "VENTURE", "TSXV", "CSE", "CNSX", "NEO", "NEOE", "OMEGA", "PURE",
+})
 
 
 def listing_block_reason(instrument: Instrument) -> str | None:

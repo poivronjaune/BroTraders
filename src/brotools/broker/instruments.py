@@ -2,10 +2,12 @@
 
 from collections.abc import Iterable
 
-from ib_async import ContractDetails
+from decimal import Decimal
+
+from ib_async import ContractDetails, PriceIncrement as IbPriceIncrement
 
 from .interface import BrokerError
-from .models import Instrument, InstrumentKind
+from .models import Instrument, InstrumentKind, PriceIncrement
 
 EQUITY_TYPES = {"STK", "ETF"}  # IBKR normally reports ETFs as STK.
 
@@ -43,3 +45,39 @@ def qualified_stocks(details: Iterable[ContractDetails], symbol: str) -> list[In
                 f"IBKR returned conflicting details for {symbol} contract {contract.conId}"
             )
     return list(listings.values())
+
+
+def smart_market_rule(details: Iterable[ContractDetails], instrument: Instrument) -> int:
+    """Use the rule paired with SMART, not the rule for a direct-routed venue."""
+    rule_ids = set()
+    for row in details:
+        contract = row.contract
+        if (
+            contract is None or str(contract.conId) != instrument.broker_id
+            or contract.primaryExchange.strip().upper() != instrument.exchange
+            or contract.currency.upper() != instrument.currency
+        ):
+            continue
+        exchanges = row.validExchanges.split(",")
+        rules = row.marketRuleIds.split(",")
+        if len(exchanges) != len(rules):
+            continue
+        for exchange, rule in zip(exchanges, rules, strict=True):
+            if exchange.strip().upper() == "SMART" and rule.strip().isdigit():
+                rule_ids.add(int(rule))
+    if len(rule_ids) != 1:
+        raise BrokerError("IBKR did not provide an unambiguous SMART price rule")
+    return rule_ids.pop()
+
+
+def convert_price_increments(rows: Iterable[IbPriceIncrement]) -> tuple[PriceIncrement, ...]:
+    by_edge = {}
+    for row in rows:
+        rule = PriceIncrement(
+            lower_edge=Decimal(str(row.lowEdge)), increment=Decimal(str(row.increment)),
+        )
+        if by_edge.setdefault(rule.lower_edge, rule) != rule:
+            raise BrokerError("IBKR returned conflicting price increments")
+    if not by_edge:
+        raise BrokerError("IBKR did not return any price increments")
+    return tuple(by_edge[edge] for edge in sorted(by_edge))
