@@ -14,8 +14,9 @@ python -m brotools.common.settings --init
 notepad config\settings.yaml
 ```
 
-`--init` copies `config/settings.example.yaml`. It never overwrites an existing file. Without
-a settings file, all defaults are used.
+`--init` copies `config/settings-example.yaml`. It never overwrites an existing file. If
+`config/settings.yaml` is missing, the backend starts with built-in defaults and logs the
+command above. If the file exists but is invalid, the backend lists the errors and stops.
 
 ## Check your settings
 

@@ -23,6 +23,8 @@ Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
 
 Leave the window open while you use it. Press Ctrl+C to stop. If the settings file is invalid,
 the backend lists the problems and does not start.
+If `config/settings.yaml` is missing, the backend starts with built-in defaults and logs
+how to [create your local settings file](settings.md#create-your-settings-file).
 If TWS is offline, the backend remains usable and retries every `connection.retry_seconds`.
 
 The first start after an update can log new settings as changed `from null`. These are
