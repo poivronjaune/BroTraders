@@ -89,6 +89,48 @@ armed entry in the same contract blocks another trade, including one entered
 in TWS. A missing price, exchange rate or daily P&L needed for the checks blocks
 sizing. See [Virtual budget and risk](budget.md) for how exposure is counted.
 
+## Approve a paper bracket
+
+The order path is off by default while the behavior in the [paper acceptance
+checklist](../plan-M2.md#5-acceptance-on-ibkr-paper) is being verified. For a
+supervised check only, edit `config/settings.yaml` and set
+`account.paper_order_verification: true` (under the `account:` section).
+Use TWS or IB Gateway logged in to **paper**, with Read-Only API unchecked.
+Restore read-only mode and set the flag back to `false` when finished.
+
+Save a proposal using the [journal guide](journal.md#save-a-proposal). Review
+its prices, shares, costs and warnings. To approve those specific terms:
+
+```powershell
+$approveUrl = "$base/api/trades/proposals/$accountId/$proposalId/approve"
+Invoke-RestMethod $approveUrl -Method Post -Headers $headers | ConvertTo-Json -Depth 12
+```
+
+The backend rechecks the paper account, regular hours, same-session IBKR P&L,
+instrument and risk. If the terms, estimate or warnings have changed, review
+and save a new proposal. Approving a proposal again returns the original
+claim and does not submit another bracket. The response is a receipt, not
+confirmation of a fill; look in TWS and the journal for broker updates.
+
+The bracket is a buy limit (DAY) with a sell stop-market and sell limit target
+(both GTC). Only the final linked leg transmits the bracket. If the broker
+does not confirm submission, see `submission_message` and the journal
+reservation. Check TWS for all three legs, including any untransmitted legs.
+Do not assume an absent order was cancelled or approve a replacement while
+the first submission is unresolved.
+
+Check stop quantity after each partial fill and after cancelling any unfilled
+remainder in TWS. The backend alerts on missing or mismatched protection; it
+does not automatically replace or resize a stop. Whether IBKR keeps the
+children active after partial fills, cancellation or reconnect must be
+verified in paper testing before general use.
+
+When a daily loss lockout is recorded, the enabled paper order path asks IBKR
+to cancel verified, unfilled entries individually. It leaves stops and other
+exits alone. If an entry is partially filled, is not controlled by this client,
+or cancellation cannot be confirmed, check the account alerts and handle it
+in TWS. An order can still fill before IBKR accepts a cancellation.
+
 ## Verify on IBKR paper
 
 1. Look up `AAPL` and `SPY`; compare their contract IDs and primary exchanges with

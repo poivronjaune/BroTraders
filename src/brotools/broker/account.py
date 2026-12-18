@@ -301,6 +301,12 @@ def order(trade: Trade, clock: Clock | None = None) -> Order:
         stop_price = price(source.auxPrice)
 
     last = trade.log[-1] if trade.log else None
+    filled = optional_decimal(status.filled)
+    if filled is None:
+        filled = optional_decimal(source.filledQuantity)
+    order_status = ORDER_STATUSES.get(raw_status, OrderStatus.INACTIVE)
+    if last is not None and last.errorCode == 201:
+        order_status = OrderStatus.REJECTED
     message = (
         status.whyHeld
         or source.advancedErrorOverride
@@ -314,7 +320,7 @@ def order(trade: Trade, clock: Clock | None = None) -> Order:
         side=side,
         quantity=decimal(source.totalQuantity),
         order_type=ORDER_TYPES.get(raw_type, OrderType.OTHER),
-        status=ORDER_STATUSES.get(raw_status, OrderStatus.INACTIVE),
+        status=order_status,
         time_in_force=TIME_IN_FORCE.get((source.tif or "").upper(), TimeInForce.OTHER),
         reference=source.orderRef or None,
         parent_id=str(source.parentPermId or source.parentId)
@@ -324,9 +330,8 @@ def order(trade: Trade, clock: Clock | None = None) -> Order:
         stop_price=stop_price,
         trail_amount=trail_amount,
         trail_percent=trail_percent,
-        filled_quantity=decimal(
-            status.filled if status.filled is not None else source.filledQuantity
-        ),
+        filled_quantity=filled if filled is not None else Decimal(0),
+        filled_quantity_known=filled is not None,
         average_fill_price=price(status.avgFillPrice),
         message=message,
         updated_at=aware(last.time if last is not None else None, clock),

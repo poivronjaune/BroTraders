@@ -40,6 +40,10 @@ class OrderError(BrokerError):
     """An order could not be placed, changed or cancelled."""
 
 
+class OrderNotSentError(OrderError):
+    """The adapter refused the command before it attempted any order write."""
+
+
 class Broker(ABC):
     # Connection
 
@@ -67,6 +71,10 @@ class Broker(ABC):
         """All orders that are not done, including those placed by hand."""
 
     @abstractmethod
+    async def completed_orders(self) -> list[Order]:
+        """Explicit terminal orders that the broker can still report."""
+
+    @abstractmethod
     async def executions(self) -> list[Execution]:
         """Recent fills. How far back depends on the broker."""
 
@@ -88,7 +96,7 @@ class Broker(ABC):
     async def place_order(self, request: OrderRequest) -> Order: ...
 
     @abstractmethod
-    async def place_bracket(self, request: BracketRequest) -> list[Order]:
+    async def place_bracket(self, request: BracketRequest, *, account_id: str) -> list[Order]:
         """Place all parts together: the entry first, then the exits.
 
         No part may be able to fill before the whole bracket is in place.
@@ -100,8 +108,8 @@ class Broker(ABC):
     ) -> Order: ...
 
     @abstractmethod
-    async def cancel_order(self, broker_order_id: str) -> None:
-        """Ask to cancel. The order can still fill until it is reported done."""
+    async def cancel_order(self, order: Order, *, account_id: str) -> None:
+        """Ask to cancel an unchanged, unfilled entry. It can still fill until reported done."""
 
     # Events
 

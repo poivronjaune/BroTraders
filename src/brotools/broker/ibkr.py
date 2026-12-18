@@ -10,18 +10,22 @@ import logging
 import re
 import time
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 from ib_async import IB, AccountValue, Contract, StartupFetch
 
+from ..calendar import Clock, RealClock
 from ..common.settings import ConnectionSettings
 from . import account as convert
+from .brackets import fixed_bracket, unchanged_unfilled_entry
 from .instruments import convert_price_increments, qualified_stocks, smart_market_rule
-from .interface import Broker, BrokerError, Listener, NotConnectedError, OrderError
+from .interface import Broker, BrokerError, Listener, NotConnectedError, OrderError, OrderNotSentError
 from .models import (
     INSTRUMENT_SYMBOL_PATTERN,
     AccountSummary,
     AccountType,
+    BracketRequest,
     ConnectionState,
     ConnectionStatus,
     Execution,
@@ -72,9 +76,11 @@ class IbkrBroker(Broker):
         settings: ConnectionSettings,
         ib: IB | None = None,
         timeout: float = TIMEOUT_SECONDS,
+        clock: Clock | None = None,
     ):
         self._settings = settings
         self._timeout = timeout
+        self._clock = clock or RealClock()
         self._ib = ib or IB()
         self._listeners: list[Listener] = []
         self._status = ConnectionStatus(state=ConnectionState.DISCONNECTED)
@@ -88,6 +94,7 @@ class IbkrBroker(Broker):
         self._account_task: asyncio.Future | None = None
         self._feeds_started = False
         self._last_summary_event = 0.0
+        self._daily_pnl_at: datetime | None = None
 
         self._ib.disconnectedEvent += self._on_disconnected
         self._ib.errorEvent += self._on_error
@@ -197,7 +204,8 @@ class IbkrBroker(Broker):
 
         pnls = self._subscribed("pnl", account)
         try:
-            return convert.account_summary(values, account, pnls[0] if pnls else None)
+            result = convert.account_summary(values, account, pnls[0] if pnls else None, self._clock)
+            return result.model_copy(update={"daily_pnl_as_of": self._daily_pnl_at})
         except (ValueError, ArithmeticError) as error:
             raise BrokerError("IBKR returned unreadable account totals") from error
 
@@ -271,6 +279,25 @@ class IbkrBroker(Broker):
                     found = found.model_copy(update={"parent_id": parent})
             orders.setdefault(found.broker_order_id, found)
         return list(orders.values())
+
+    async def completed_orders(self) -> list[Order]:
+        account = self._require_connection()
+        try:
+            trades = await self._ib.reqCompletedOrdersAsync(apiOnly=False)
+        except Exception as error:
+            raise BrokerError(f"Cannot read completed orders: {error}") from error
+        orders = []
+        for trade in trades:
+            if trade.order.account != account:
+                continue
+            try:
+                order = convert.order(trade, self._clock)
+            except (ValueError, ArithmeticError):
+                log.warning("Ignoring an unreadable completed order", exc_info=True)
+                continue
+            if order.status.is_done and (order.durable_order_id or order.reference):
+                orders.append(order)
+        return orders
 
     async def executions(self) -> list[Execution]:
         account = self._require_connection()
@@ -347,14 +374,57 @@ class IbkrBroker(Broker):
     async def place_order(self, request):
         raise OrderError("Orders arrive in M2")
 
-    async def place_bracket(self, request):
-        raise OrderError("Orders arrive in M2")
+    async def place_bracket(self, request: BracketRequest, *, account_id: str) -> list[Order]:
+        self._require_paper_writer(account_id)
+        try:
+            contract, legs = fixed_bracket(request, account_id, self._ib.client.getReqId)
+        except (ValueError, ConnectionError) as error:
+            raise OrderNotSentError(f"Could not stage the bracket: {error}") from error
+        orders = []
+        try:
+            # No await between legs. References already exist in the durable claim.
+            for leg in legs:
+                orders.append(convert.order(self._ib.placeOrder(contract, leg), self._clock))
+        except Exception as error:
+            # Even the first failing call may have put bytes on the socket.
+            raise OrderError(f"IBKR bracket transmission could not be confirmed: {error}") from error
+        return orders
 
     async def modify_order(self, broker_order_id, request):
         raise OrderError("Orders arrive in M2")
 
-    async def cancel_order(self, broker_order_id):
-        raise OrderError("Orders arrive in M2")
+    async def cancel_order(self, order: Order, *, account_id: str) -> None:
+        self._require_paper_writer(account_id)
+        if not order.durable_order_id:
+            raise OrderNotSentError("The entry has no permanent IBKR order ID")
+        matches = [
+            trade for trade in self._ib.openTrades()
+            if str(trade.order.permId) == order.durable_order_id and trade.order.account == account_id
+            and trade.order.clientId == self._settings.client_id and trade.order.orderId != 0
+        ]
+        if len(matches) != 1:
+            raise OrderNotSentError("This entry is not bound to this IBKR client; review it in TWS")
+        try:
+            current = convert.order(matches[0], self._clock)
+            if not unchanged_unfilled_entry(order, current):
+                raise OrderNotSentError("The order changed or may have filled; review it in TWS")
+            self._ib.cancelOrder(matches[0].order)
+        except OrderError:
+            raise
+        except Exception as error:
+            raise OrderError(f"Could not confirm that IBKR received the cancellation: {error}") from error
+
+    def _require_paper_writer(self, account_id: str) -> None:
+        status = self.status
+        if (
+            status.state is not ConnectionState.CONNECTED or status.message
+            or status.account_type is not AccountType.PAPER or status.account_id != account_id
+            or not account_id.startswith("D") or not self._ib.isConnected()
+        ):
+            raise OrderNotSentError("The reviewed IBKR paper account is not connected")
+        accounts = self._ib.managedAccounts()
+        if account_type(accounts) is not AccountType.PAPER or account_id not in accounts:
+            raise OrderNotSentError("IBKR did not confirm the reviewed paper account")
 
     # Internal: connection
 
@@ -400,6 +470,7 @@ class IbkrBroker(Broker):
             )
         elif self._status.state is ConnectionState.CONNECTED:
             if code == SERVER_LOST:
+                self._daily_pnl_at = None
                 self._update(message=SERVER_LOST_MESSAGE)
             elif code in SERVER_RESTORED:
                 self._update(message=None)
@@ -499,6 +570,7 @@ class IbkrBroker(Broker):
         self._account_rows.clear()
         self._prices.clear()
         self._pnl_single.clear()
+        self._daily_pnl_at = None
 
     def _cache_value(self, value: AccountValue) -> None:
         self._account_rows[(value.account, value.tag, value.currency)] = value
@@ -538,12 +610,12 @@ class IbkrBroker(Broker):
         pnls = self._subscribed("pnl", account)
         try:
             summary = convert.account_summary(
-                self._cached_values(account), account, pnls[0] if pnls else None
+                self._cached_values(account), account, pnls[0] if pnls else None, self._clock,
             )
         except (ValueError, ArithmeticError) as error:
             log.warning("Could not convert an account update: %s", error)
             return
-        self._emit(summary)
+        self._emit(summary.model_copy(update={"daily_pnl_as_of": self._daily_pnl_at}))
 
     def _emit_position(self, row: Any) -> None:
         if not row.position:
@@ -575,6 +647,11 @@ class IbkrBroker(Broker):
             self._emit_summary()
 
     def _on_pnl(self, entry: Any) -> None:
+        if self._status.message or entry.account != self._status.account_id:
+            return
+        self._daily_pnl_at = (
+            self._clock.now() if convert.optional_decimal(entry.dailyPnL) is not None else None
+        )
         self._emit_summary(force=True)
 
     def _on_pnl_single(self, entry: Any) -> None:

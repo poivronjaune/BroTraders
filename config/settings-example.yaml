@@ -7,6 +7,7 @@
 account:
   mode: paper                   # only "paper" is accepted for now
   virtual_budget_usd: 5000
+  paper_order_verification: false  # enable only for supervised M2 paper checks
 
 connection:
   application: tws              # tws or gateway

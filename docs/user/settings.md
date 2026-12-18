@@ -45,6 +45,7 @@ Changes are recorded at the next start-up check. See [Logs and settings history]
 |---|---|---|
 | `account.mode` | `paper` | Only `paper` is accepted. Live trading cannot be enabled yet |
 | `account.virtual_budget_usd` | `5000` | Amount in USD that the platform treats as your budget |
+| `account.paper_order_verification` | `false` | Settings-file-only opt-in for supervised [paper order verification](paper-trading.md#approve-a-paper-bracket) |
 
 ### Connection
 
@@ -82,14 +83,14 @@ USD 2000 in one position.
 A value above its warning limit is accepted and reported as a warning. A value exactly at the
 limit gives no warning. The warning limits themselves cannot be changed.
 
-The limits are not enforced on orders yet, since the platform cannot place any.
+The limits apply to trade previews and are checked again before paper approval.
 
 ### Commissions
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `commissions.plan` | `fixed` | `fixed` or `tiered`: the plan on your IBKR account |
-| `commissions.cost_warning_pct_of_risk` | `10` | Later trade proposals warn when costs exceed this share of the risk |
+| `commissions.cost_warning_pct_of_risk` | `10` | Trade previews warn when estimated costs exceed this share of the risk |
 
 Rates for US stocks, used for estimates:
 

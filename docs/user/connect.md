@@ -13,7 +13,9 @@ account data. They only read: no order is placed, changed or cancelled.
 3. In TWS, check **Enable ActiveX and Socket Clients**. IB Gateway has this always on.
 4. Check the **Socket port**: `7497` for TWS paper, `4002` for IB Gateway paper.
 5. Leave **Allow connections from localhost only** checked.
-6. Leave **Read-Only API** checked if it is. The platform sends no order yet.
+6. Keep **Read-Only API** checked for account reads, trade previews and journaling.
+   For a supervised [paper bracket check](paper-trading.md#approve-a-paper-bracket),
+   uncheck it in the **paper** session only and reconnect the backend.
 7. Apply.
 
 IBKR's instructions:
@@ -86,7 +88,7 @@ Fills:
 
 Working orders include orders entered by hand in TWS, not only those sent by the platform.
 Fills and commissions may arrive separately: a commission is shown when IBKR has sent it.
-No order can be sent by this version.
+This command does not send orders.
 
 ## Checklist for this version
 

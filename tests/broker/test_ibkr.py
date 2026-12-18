@@ -51,17 +51,24 @@ def test_nothing_listening_gives_a_clear_message():
     ]
 
 
-def test_no_order_can_be_placed_yet():
+def test_standalone_orders_and_modification_remain_disabled():
     async def run():
         broker = IbkrBroker(ConnectionSettings())
         for call in (
             broker.place_order(None),
-            broker.place_bracket(None),
             broker.modify_order("1", None),
-            broker.cancel_order("1"),
         ):
             with pytest.raises(OrderError, match="M2"):
                 await call
+
+    asyncio.run(run())
+
+
+def test_disconnected_paper_bracket_is_refused_before_mapping_or_sending():
+    async def run():
+        broker = IbkrBroker(ConnectionSettings())
+        with pytest.raises(OrderError, match="reviewed IBKR paper account is not connected"):
+            await broker.place_bracket(None, account_id="DU1234567")
 
     asyncio.run(run())
 

@@ -15,7 +15,7 @@ from ..portfolio.models import StoredExecution
 from ..portfolio.store import PortfolioStore
 from ..risk.preview import TradePreview
 from .models import (
-    Approval, ClaimResult, JournalNote, Leg, LegRole, LossLockout, NoteText, PaperAccountId,
+    Approval, ClaimResult, JournalNote, Leg, LegRole, LossCancellation, LossLockout, NoteText, PaperAccountId,
     Proposal, ProposalState, RiskSnapshot,
 )
 
@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS trade_proposals (
     review TEXT NOT NULL,
     risk_settings TEXT NOT NULL,
     approval TEXT,
+    submission_message TEXT,
     reservation_active INTEGER NOT NULL DEFAULT 0 CHECK (reservation_active IN (0, 1))
 );
 CREATE INDEX IF NOT EXISTS journal_proposals_by_account ON trade_proposals(account_id, created_at);
@@ -70,6 +71,15 @@ CREATE TABLE IF NOT EXISTS daily_loss_lockouts (
     payload TEXT NOT NULL,
     PRIMARY KEY (account_id, trading_date)
 );
+CREATE TABLE IF NOT EXISTS loss_cancellations (
+    account_id TEXT NOT NULL REFERENCES journal_accounts(account_id),
+    trading_date TEXT NOT NULL,
+    durable_order_id TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    requested_at TEXT NOT NULL,
+    problem TEXT,
+    PRIMARY KEY (account_id, trading_date, durable_order_id)
+);
 """
 
 _ACCOUNT_ID = TypeAdapter(PaperAccountId)
@@ -98,6 +108,9 @@ class JournalStore:
         if database is not self._connection:
             with database:
                 database.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+                columns = {row["name"] for row in database.execute("PRAGMA table_info(trade_proposals)")}
+                if "submission_message" not in columns:
+                    database.execute("ALTER TABLE trade_proposals ADD COLUMN submission_message TEXT")
             self._connection = database
         return database
 
@@ -157,6 +170,7 @@ class JournalStore:
             risk_settings=RiskSnapshot.model_validate_json(row["risk_settings"]),
             approval=Approval.model_validate_json(row["approval"]) if row["approval"] else None,
             legs=tuple(Leg(**dict(leg)) for leg in legs), reservation_active=bool(row["reservation_active"]),
+            submission_message=row["submission_message"],
         )
 
     def proposals(self, account_id: str, limit: int, offset: int) -> list[Proposal]:
@@ -225,13 +239,55 @@ class JournalStore:
         ).fetchone()
         return LossLockout.model_validate_json(row["payload"]) if row else None
 
-    def latch_loss(self, lockout: LossLockout) -> None:
+    def latch_loss(self, lockout: LossLockout) -> bool:
         with self.write():
             self._ensure_account(lockout.account_id)
-            self.db.execute(
+            result = self.db.execute(
                 "INSERT OR IGNORE INTO daily_loss_lockouts (account_id, trading_date, payload) VALUES (?, ?, ?)",
                 (lockout.account_id, lockout.trading_date.isoformat(), lockout.model_dump_json()),
             )
+            return bool(result.rowcount)
+
+    def mark_submission_problem(
+        self, account_id: str, proposal_id: str, message: str, *, definitely_not_sent: bool,
+    ) -> None:
+        with self.write():
+            result = self.db.execute(
+                "UPDATE trade_proposals SET state = ?, reservation_active = ?, submission_message = ?"
+                " WHERE account_id = ? AND proposal_id = ? AND reservation_active = 1",
+                (ProposalState.RECONCILED if definitely_not_sent else ProposalState.UNCERTAIN,
+                 int(not definitely_not_sent), message, account_id, proposal_id),
+            )
+            if result.rowcount:
+                self._advance_revision(account_id)
+
+    def reserve_loss_cancel(
+        self, lockout: LossLockout, order: Order, requested_at: datetime,
+    ) -> bool:
+        assert order.durable_order_id is not None
+        with self.write():
+            result = self.db.execute(
+                "INSERT OR IGNORE INTO loss_cancellations"
+                " (account_id, trading_date, durable_order_id, symbol, requested_at) VALUES (?, ?, ?, ?, ?)",
+                (lockout.account_id, lockout.trading_date.isoformat(), order.durable_order_id,
+                 order.instrument.symbol, _stamp(requested_at)),
+            )
+            return bool(result.rowcount)
+
+    def mark_cancel_problem(self, lockout: LossLockout, order: Order, problem: str) -> None:
+        with self.write():
+            self.db.execute(
+                "UPDATE loss_cancellations SET problem = ?"
+                " WHERE account_id = ? AND trading_date = ? AND durable_order_id = ?",
+                (problem, lockout.account_id, lockout.trading_date.isoformat(), order.durable_order_id),
+            )
+
+    def loss_cancellations(self, lockout: LossLockout) -> list[LossCancellation]:
+        return [LossCancellation(**dict(row)) for row in self.db.execute(
+            "SELECT durable_order_id, symbol, requested_at, problem FROM loss_cancellations"
+            " WHERE account_id = ? AND trading_date = ? ORDER BY requested_at, durable_order_id",
+            (lockout.account_id, lockout.trading_date.isoformat()),
+        )]
 
     def _match_leg(self, account_id: str, activity: Order | StoredExecution) -> Row | None:
         matches = self.db.execute(
@@ -344,6 +400,7 @@ class JournalStore:
 
     def reconcile_snapshot(
         self, account_id: str, orders: list[Order], alerts: tuple[str, ...], observed_at: datetime,
+        *, completed: list[Order] | None = None,
     ) -> None:
         """Reconcile against a complete snapshot. Absence never proves cancellation."""
         with self.write():
@@ -351,6 +408,8 @@ class JournalStore:
             previous_at, _ = self.snapshot(account_id)
             if previous_at is not None and observed_at < previous_at:
                 return
+            for order in completed or ():
+                self._record_order(account_id, order)
             reservation = self.reservation(account_id)
             seen: dict[LegRole, Order] = {}
             for order in orders:
@@ -362,6 +421,15 @@ class JournalStore:
             self.db.execute(
                 "UPDATE journal_accounts SET reconciled_at = ?, alerts = ? WHERE account_id = ?",
                 (_stamp(observed_at), _ALERTS.dump_json(alerts).decode(), account_id),
+            )
+
+    def update_snapshot_alerts(
+        self, account_id: str, observed_at: datetime, alerts: tuple[str, ...],
+    ) -> None:
+        with self.write():
+            self.db.execute(
+                "UPDATE journal_accounts SET alerts = ? WHERE account_id = ? AND reconciled_at = ?",
+                (_ALERTS.dump_json(alerts).decode(), account_id, _stamp(observed_at)),
             )
 
     def _reconcile_reservation(self, proposal: Proposal, seen: dict[LegRole, Order]) -> None:
@@ -395,7 +463,9 @@ class JournalStore:
             and leg["reference"] == entry.reference
         ), None)
         quantity = approval.review.terms.quantity
-        terminal_accounted = parent is None and terminal is not None and filled >= (
+        terminal_accounted = parent is None and terminal is not None and (
+            terminal.filled_quantity_known or terminal.status in (OrderStatus.FILLED, OrderStatus.REJECTED)
+        ) and filled >= (
             max(terminal.filled_quantity, quantity) if terminal.status is OrderStatus.FILLED
             else terminal.filled_quantity
         )

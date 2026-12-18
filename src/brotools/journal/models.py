@@ -80,6 +80,7 @@ class Proposal(_Record):
     approval: Approval | None = None
     legs: tuple[Leg, ...] = ()
     reservation_active: bool = False
+    submission_message: str | None = None
 
     def summary(self) -> ProposalSummary:
         assert self.review.instrument is not None
@@ -100,6 +101,13 @@ class LossLockout(_Record):
     triggered_at: AwareDatetime
     daily_pnl_usd: Decimal
     limit_usd: Decimal
+
+
+class LossCancellation(_Record):
+    durable_order_id: str
+    symbol: str
+    requested_at: AwareDatetime
+    problem: str | None = None
 
 
 class NoteInput(_Record):

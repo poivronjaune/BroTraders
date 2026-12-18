@@ -43,11 +43,12 @@ def protection_alerts(positions: list[Position], orders: list[Order]) -> tuple[s
 
 def observe_daily_loss(
     store: JournalStore, account_id: str, risk: RiskView, session: RegularSession,
-) -> None:
+) -> bool:
     # M2 only trades during a regular session. Do not mistake a pre-open
     # broker cache from yesterday for today's first daily P&L observation.
     if session.block_reason is None and risk.daily_loss_limit_exceeded and risk.daily_pnl_usd is not None:
-        store.latch_loss(LossLockout(
+        return store.latch_loss(LossLockout(
             account_id=account_id, trading_date=session.trading_date, triggered_at=session.as_of,
             daily_pnl_usd=risk.daily_pnl_usd, limit_usd=risk.daily_loss_limit_usd,
         ))
+    return False

@@ -165,6 +165,15 @@ def test_journal_validates_paper_accounts_notes_and_origins(client):
     assert client.post(f"{route}/notes", headers=FROM_WEB, json={"text": "example"}).status_code == 404
 
 
+def test_approval_requires_allowed_origin_and_an_existing_proposal(client):
+    route = f"/api/trades/proposals/DU1/{'a' * 32}/approve"
+    assert client.post(route).status_code == 403
+    assert client.post(route, headers=FROM_WEB).status_code == 404
+    response = patch(client, {"account": {"paper_order_verification": True}})
+    assert response.status_code == 403
+    assert "account.paper_order_verification" in response.json()["problems"]
+
+
 def test_read_settings(client, file):
     body = client.get("/api/settings").json()
     assert body["settings"] == s.Settings().model_dump()
@@ -500,6 +509,7 @@ def test_the_api_is_described(client):
         "/api/broker/disconnect", "/api/budget/reset", "/api/budget/adjustment",
         "/api/instruments", "/api/sessions/us", "/api/trades/preview",
         "/api/trades/proposals", "/api/journal/{account_id}",
+        "/api/trades/proposals/{account_id}/{proposal_id}/approve",
         "/api/journal/{account_id}/{proposal_id}", "/api/journal/{account_id}/{proposal_id}/notes",
     }
     assert set(paths["/api/instruments"]) == set(paths["/api/sessions/us"]) == {"get"}

@@ -7,6 +7,7 @@ from .interface import (
     Listener,
     NotConnectedError,
     OrderError,
+    OrderNotSentError,
 )
 from .models import (
     INSTRUMENT_SYMBOL_PATTERN,
@@ -49,6 +50,7 @@ __all__ = [
     "NotConnectedError",
     "Order",
     "OrderError",
+    "OrderNotSentError",
     "OrderRequest",
     "OrderStatus",
     "OrderType",

@@ -2,8 +2,8 @@
 
 M2-T3 can save an eligible paper trade as a proposal, show recorded broker
 activity, and save plain-text notes. Saving a proposal does not approve it or
-send an order to IBKR. Approving and sending brackets comes in M2-T4; the
-browser journal comes in M2-T5.
+send an order to IBKR. [Paper approval](paper-trading.md#approve-a-paper-bracket)
+is an explicit next action. The browser journal comes in M2-T5.
 
 ## Save a proposal
 
@@ -60,4 +60,7 @@ The account list shows up to 100 items in each list by default; use `limit` and
 Once the daily loss limit is observed during the regular session, the backend
 records a paper-account lockout for that New York trading date. P&L recovery or
 a restart does not clear it. M2-T3 blocks new eligible previews and proposals
-for that day; cancellation of remaining entry orders comes in M2-T4.
+for that day.
+During enabled paper verification, the backend also attempts targeted cancellation
+of eligible unfilled entries. Check the journal and Account alerts for entries
+that require attention in TWS.

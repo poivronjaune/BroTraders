@@ -21,13 +21,21 @@
           "kind": "number",
           "unit": "USD",
           "help": "Amount in USD that the platform treats as your budget."
+        },
+        {
+          "path": "account.paper_order_verification",
+          "label": "Paper order verification",
+          "kind": "bool",
+          "editable": false,
+          "lock": "Settings file only",
+          "note": "Enables supervised IBKR paper bracket and cancellation checks."
         }
       ]
     },
     {
       "id": "risk",
       "title": "Risk",
-      "intro": "Shares of the virtual budget. Not enforced on orders yet, since the platform cannot place any.",
+      "intro": "Limits used for trade previews and paper approval.",
       "fields": [
         {
           "path": "risk.risk_per_trade_pct",

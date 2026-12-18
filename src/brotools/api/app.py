@@ -13,6 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
+from anyio import create_task_group
 from fastapi import Body, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -59,7 +60,7 @@ from .security import LocalOnly
 HOST = "127.0.0.1"
 
 # Settings shown by the API that only editing the file can change.
-READ_ONLY = ("canada.block_api_orders", "api.port", "api.web_origins")
+READ_ONLY = ("account.paper_order_verification", "canada.block_api_orders", "api.port", "api.web_origins")
 
 log = logging.getLogger(__name__)
 
@@ -269,6 +270,13 @@ def create_app(
     async def save_trade_proposal(body: TradePreviewRequest) -> Proposal:
         return await account_runtime().propose(body, current())
 
+    @app.post("/api/trades/proposals/{account_id}/{proposal_id}/approve", status_code=202)
+    async def approve_trade_proposal(account_id: PaperAccountId, proposal_id: ProposalId) -> Proposal:
+        runtime = account_runtime()
+        if runtime.journal.proposal(account_id, proposal_id) is None:
+            raise ApiError(404, "Trade proposal was not found for this paper account")
+        return await runtime.approve(account_id, proposal_id, current())
+
     @app.get("/api/journal/{account_id}")
     async def journal(
         account_id: PaperAccountId,
@@ -330,32 +338,28 @@ def create_app(
         queue = asyncio.Queue(maxsize=1)
         runtime.subscribe(queue)
 
-        async def send_snapshots() -> None:
-            while True:
-                await queue.get()
-                view = runtime.view(account_settings(runtime))
-                await socket.send_json({"type": "snapshot", "data": view.model_dump(mode="json")})
-
-        async def receive_until_closed() -> None:
-            while (await socket.receive())["type"] != "websocket.disconnect":
-                pass
-
-        sender = asyncio.create_task(send_snapshots())
-        receiver = asyncio.create_task(receive_until_closed())
         try:
-            done, _ = await asyncio.wait((sender, receiver), return_when=asyncio.FIRST_COMPLETED)
-            for task in done:
-                task.result()
-        except WebSocketDisconnect:
-            pass
-        except (PortfolioError, sqlite3.Error):
-            log.exception("The live stream could not read the portfolio")
-            await socket.close(code=1011, reason="Portfolio unavailable")
+            async with create_task_group() as workers:
+                async def send_snapshots() -> None:
+                    try:
+                        while True:
+                            await queue.get()
+                            view = runtime.view(account_settings(runtime))
+                            await socket.send_json({"type": "snapshot", "data": view.model_dump(mode="json")})
+                    except WebSocketDisconnect:
+                        pass
+                    except (PortfolioError, sqlite3.Error):
+                        log.exception("The live stream could not read the portfolio")
+                        await socket.close(code=1011, reason="Portfolio unavailable")
+                    finally:
+                        workers.cancel_scope.cancel()
+
+                workers.start_soon(send_snapshots)
+                while (await socket.receive())["type"] != "websocket.disconnect":
+                    pass
+                workers.cancel_scope.cancel()
         finally:
             runtime.unsubscribe(queue)
-            for task in (sender, receiver):
-                task.cancel()
-            await asyncio.gather(sender, receiver, return_exceptions=True)
 
     @app.get("/api/settings")
     def read_settings() -> SettingsView:

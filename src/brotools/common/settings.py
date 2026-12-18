@@ -67,6 +67,7 @@ class _Section(BaseModel):
 class AccountSettings(_Section):
     mode: Literal["paper"] = "paper"  # live cannot be enabled yet
     virtual_budget_usd: Amount = 5000.0
+    paper_order_verification: bool = False
 
 
 class ConnectionSettings(_Section):
@@ -208,6 +209,11 @@ def check_warnings(settings: Settings) -> list[SettingsWarning]:
                 "Canadian restriction on API orders does not apply to you",
             )
         )
+    if settings.account.paper_order_verification:
+        warnings.append(SettingsWarning(
+            "account.paper_order_verification",
+            "Supervised paper order verification is enabled",
+        ))
     return warnings
 
 

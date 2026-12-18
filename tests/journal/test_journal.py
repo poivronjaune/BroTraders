@@ -1,23 +1,33 @@
 """M2-T3: real SQLite claims, reconciliation and the shared fill ledger."""
 
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 from sqlite3 import connect
 from threading import Barrier
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
-from brotools.broker import Commission, Execution, Instrument, InstrumentKind, Order, OrderStatus, OrderType, Side
+from brotools.broker import (
+    AccountSummary, AccountType, Commission, ConnectionState, ConnectionStatus, Execution,
+    Instrument, InstrumentKind, Order, OrderError, OrderNotSentError, OrderStatus, OrderType, Side,
+)
+from brotools.api.runtime import AccountRuntime
+from brotools.calendar import Clock
 from brotools.calendar.sessions import RegularSession
-from brotools.common.settings import Settings
+from brotools.common.settings import AccountSettings, Settings
 from brotools.journal.models import LegRole, ProposalState, RiskSnapshot
 from brotools.journal.service import overview, trade_details
 from brotools.journal.store import JournalConflict, JournalStore
 from brotools.portfolio.models import BudgetEntryKind, RiskView
+from brotools.portfolio.service import PortfolioService
 from brotools.portfolio.store import SCHEMA, PortfolioStore
 from brotools.risk.preview import BracketTerms, TradeEstimate, TradePreview, TradePreviewRequest
 from brotools.trading.reconciliation import observe_daily_loss
+from brotools.trading.orders import enforce_daily_loss, submit_claim
 
 NOW = datetime(2026, 12, 18, 15, 0, 0, 500_000, tzinfo=UTC)
 ACCOUNT = "DU1"
@@ -110,6 +120,98 @@ def test_changed_terms_cannot_be_claimed(store):
     assert store.reservation(ACCOUNT) is None
 
 
+@pytest.mark.parametrize("problem, reserved", [
+    (OrderError("interrupted staging"), True),
+    (OrderNotSentError("connection changed"), False),
+])
+def test_failed_submission_is_recorded_and_the_same_claim_is_not_retried(store, problem, reserved):
+    proposal = store.save_proposal(ACCOUNT, REVIEW, RISK)
+    broker = SimpleNamespace(place_bracket=AsyncMock(side_effect=problem))
+    result = asyncio.run(submit_claim(broker, store, claim(store, proposal.proposal_id)))
+    replay = asyncio.run(submit_claim(broker, store, claim(store, proposal.proposal_id)))
+    broker.place_bracket.assert_awaited_once()
+    assert result == replay
+    assert result.reservation_active is reserved
+    assert str(problem) == result.submission_message
+
+
+def test_winning_claim_records_exactly_one_bracket_request(store):
+    proposal = store.save_proposal(ACCOUNT, REVIEW, RISK)
+    first = claim(store, proposal.proposal_id)
+    broker = SimpleNamespace(place_bracket=AsyncMock(return_value=[
+        bracket_order(first.proposal, role, OrderStatus.PENDING) for role in LegRole
+    ]))
+    result = asyncio.run(submit_claim(broker, store, first))
+    assert result.reservation_active
+    request = broker.place_bracket.await_args.args[0]
+    assert request.entry.reference == first.proposal.legs[0].reference
+    assert request.stop_loss.quantity == proposal.review.terms.quantity
+    detail = trade_details(store, ACCOUNT, proposal.proposal_id)
+    assert len(detail.order_events) == 3
+
+
+@pytest.fixture
+def paper_runtime(store):
+    class FixedClock(Clock):
+        def now(self):
+            return NOW
+
+        async def sleep_until(self, moment):
+            raise NotImplementedError
+
+    settings = Settings(account=AccountSettings(paper_order_verification=True))
+    runtime = AccountRuntime(settings, PortfolioService(store.portfolio, settings, FixedClock()))
+    runtime.broker._status = ConnectionStatus(
+        state=ConnectionState.CONNECTED, account_type=AccountType.PAPER, account_id=ACCOUNT,
+    )
+    runtime.summary = AccountSummary(
+        account_id=ACCOUNT, base_currency="USD", net_liquidation=D(5000), total_cash=D(5000),
+        buying_power=D(5000), daily_pnl=D(0), daily_pnl_as_of=NOW, as_of=NOW,
+    )
+    runtime._snapshot_at = NOW
+    runtime._refresh = AsyncMock()
+    runtime.preview = AsyncMock(return_value=REVIEW)
+    return runtime, settings
+
+
+def test_runtime_approval_claims_before_the_write_and_serializes_retries(store, paper_runtime):
+    runtime, settings = paper_runtime
+    proposal = store.save_proposal(ACCOUNT, REVIEW, RISK)
+
+    async def write_bracket(request, *, account_id):
+        reserved = store.reservation(account_id)
+        assert reserved.approval is not None and reserved.state is ProposalState.CLAIMED
+        assert request.entry.reference == reserved.legs[0].reference
+        await asyncio.sleep(0)
+        return [bracket_order(reserved, role, OrderStatus.PENDING) for role in LegRole]
+
+    runtime.broker.place_bracket = AsyncMock(side_effect=write_bracket)
+
+    async def approve_twice():
+        return await asyncio.gather(*(
+            runtime.approve(ACCOUNT, proposal.proposal_id, settings) for _ in range(2)
+        ))
+
+    first, second = asyncio.run(approve_twice())
+    assert first == second
+    runtime.broker.place_bracket.assert_awaited_once()
+
+
+def test_runtime_refuses_to_claim_if_refresh_invalidates_account(store, paper_runtime):
+    runtime, settings = paper_runtime
+    proposal = store.save_proposal(ACCOUNT, REVIEW, RISK)
+    runtime.broker.place_bracket = AsyncMock()
+
+    async def invalidate():
+        runtime.stale_reason = "Snapshot lost during refresh"
+
+    runtime._refresh.side_effect = invalidate
+    with pytest.raises(JournalConflict, match="Snapshot lost during refresh"):
+        asyncio.run(runtime.approve(ACCOUNT, proposal.proposal_id, settings))
+    runtime.broker.place_bracket.assert_not_awaited()
+    assert store.reservation(ACCOUNT) is None
+
+
 def test_restart_absence_keeps_reservation_and_matching_open_bracket_reconciles(store):
     proposal = claim(store, store.save_proposal(ACCOUNT, REVIEW, RISK).proposal_id).proposal
     note = store.add_note(ACCOUNT, proposal.proposal_id, "  Check the entry  ", NOW)
@@ -194,6 +296,36 @@ def test_daily_lockout_survives_recovery_and_restart_but_is_account_and_day_scop
         proposal = restarted.save_proposal(ACCOUNT, REVIEW, RISK)
         with pytest.raises(JournalConflict, match="daily loss limit"):
             claim(restarted, proposal.proposal_id)
+
+
+def test_loss_cancellation_only_targets_wholly_unfilled_entries_and_is_durable(store):
+    from brotools.journal.models import LossLockout
+
+    lockout = LossLockout(
+        account_id=ACCOUNT, trading_date=NOW.date(), triggered_at=NOW, daily_pnl_usd=D(-150), limit_usd=D(150),
+    )
+    store.latch_loss(lockout)
+    entry = Order(
+        broker_order_id="100", durable_order_id="100", instrument=STOCK, side=Side.BUY,
+        quantity=D(10), order_type=OrderType.LIMIT, status=OrderStatus.WORKING, updated_at=NOW,
+    )
+    child = entry.model_copy(update={
+        "broker_order_id": "101", "durable_order_id": "101", "side": Side.SELL, "parent_id": "100",
+    })
+    partial = entry.model_copy(update={
+        "broker_order_id": "102", "durable_order_id": "102", "filled_quantity": D(4),
+    })
+    broker = SimpleNamespace(cancel_order=AsyncMock())
+    result = asyncio.run(enforce_daily_loss(broker, store, lockout, [], [entry, child, partial], NOW))
+    broker.cancel_order.assert_awaited_once_with(entry, account_id=ACCOUNT)
+    assert any("102" in alert and "protection" in alert for alert in result)
+    with PortfolioStore(store.portfolio.path) as portfolio:
+        restarted = JournalStore(portfolio)
+        result = asyncio.run(enforce_daily_loss(broker, restarted, lockout, [], [], NOW))
+        assert any("has not confirmed" in alert for alert in result)
+        restarted.record_order(ACCOUNT, entry.model_copy(update={"status": OrderStatus.CANCELLED}))
+        assert not asyncio.run(enforce_daily_loss(broker, restarted, lockout, [], [], NOW))
+    broker.cancel_order.assert_awaited_once()
 
 
 def test_migration_keeps_v1_budget_and_fills(tmp_path):

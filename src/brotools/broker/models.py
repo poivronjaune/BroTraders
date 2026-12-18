@@ -122,6 +122,7 @@ class AccountSummary(_Model):
     total_cash: Decimal
     buying_power: Decimal
     daily_pnl: Decimal | None = None  # today's profit and loss, if known
+    daily_pnl_as_of: AwareDatetime | None = None  # receipt of the live P&L update
     balances: tuple[CurrencyBalance, ...] = ()
     as_of: AwareDatetime
 
@@ -263,6 +264,7 @@ class Order(_Model):
     trail_amount: Price | None = None
     trail_percent: Price | None = None
     filled_quantity: FilledQuantity = Decimal(0)
+    filled_quantity_known: bool = True
     average_fill_price: Price | None = None
     message: str | None = None  # for example the reason for a rejection
     updated_at: AwareDatetime

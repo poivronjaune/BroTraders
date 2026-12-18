@@ -5,7 +5,8 @@ Status: reviewed and accepted on 2026-12-05. Code: `src/brotools/broker/` and `s
 The rest of the platform talks to a broker only through this interface. The IBKR
 implementation (`src/brotools/broker/ibkr.py`) connects and reads account data (M1),
 qualifies instruments (M2-T1), and looks up price increments (M2-T2).
-Order commands remain disabled. M3 will add the simulated implementation.
+M2-T4 adds fixed paper bracket submission and targeted cancellation for
+supervised verification. M3 will add the simulated implementation.
 
 ## Operations
 
@@ -15,12 +16,13 @@ Order commands remain disabled. M3 will add the simulated implementation.
 | `account_summary` | Net liquidation, cash, buying power, today's profit and loss, cash and rate per currency |
 | `positions` | Open positions |
 | `open_orders` | Every order that is not done, including ones placed by hand |
+| `completed_orders` | Explicit terminal orders the broker still reports |
 | `executions` | Recent fills and their commissions |
 | `find_instruments` | Qualified stocks and ETFs matching an exact symbol, with separate results for distinct contracts |
 | `price_increments` | Price bands for the qualified contract and its intended SMART route |
-| `place_order` | One order, for example closing a position |
-| `place_bracket` | Entry, protective stop and optional target together |
-| `modify_order`, `cancel_order` | Change or cancel |
+| `place_bracket` | Entry and both fixed-bracket exits, tied to the reviewed paper account |
+| `cancel_order` | Ask the broker to cancel a verified unfilled entry |
+| `place_order`, `modify_order` | Interface operations that are disabled in the M2 IBKR adapter |
 | `subscribe` | Events: connection, order, fill, commission |
 
 Operations that talk to the broker are `async`.

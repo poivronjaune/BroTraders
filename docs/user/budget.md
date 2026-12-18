@@ -52,7 +52,8 @@ USD, with the configured percentage of the current budget (default: 3%).
 [Trade preview](paper-trading.md#preview-a-long-bracket) blocks at or above
 that loss and when the daily P&L is unavailable. A breach observed during the
 US regular session is [recorded for the rest of that trading day](journal.md),
-even if P&L recovers or the backend restarts. Cancellation comes in M2-T4.
+even if P&L recovers or the backend restarts. During enabled paper verification,
+the backend also attempts [targeted entry cancellation](paper-trading.md#approve-a-paper-bracket).
 
 Preview sizing uses the current budget for position and per-trade risk limits.
 It includes estimated entry commission when checking remaining virtual budget
