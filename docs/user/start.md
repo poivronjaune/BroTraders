@@ -11,7 +11,7 @@ All commands are for PowerShell, in the `BroTraders` folder with `(.venv)` activ
 ## Start and stop
 
 ```powershell
-python -m brotools.api
+backend
 ```
 
 It runs the start-up checks (see [Logs](logs.md)), then waits for requests. This line means

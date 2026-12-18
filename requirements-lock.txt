@@ -79,3 +79,5 @@ tzdata==2026.6
     # via ib-async
 uvicorn==0.55.0
     # via brotools (pyproject.toml)
+websockets==16.1.1
+    # via brotools (pyproject.toml)
