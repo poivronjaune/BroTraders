@@ -7,7 +7,7 @@
 /LOGS/
 /TMP/
 
-# Your local settings (the example file is committed)
+# Ignore only the local settings file; keep config/settings-example.yaml tracked.
 /config/settings.yaml
 
 

@@ -110,6 +110,14 @@ def test_saving_does_not_overwrite_an_invalid_file(file, folder):
     assert file.read_bytes() == before
 
 
+def test_start_explains_how_to_create_missing_settings(file, folder):
+    assert startup.start(file, folder) == s.Settings()
+    assert not file.exists()
+    text = log_text(folder)
+    assert "using built-in defaults" in text
+    assert f'python -m brotools.common.settings --init --file "{file}"' in text
+
+
 def test_start_logs_and_records_changes(file, folder):
     startup.start(file, folder)
     assert "Recorded" in log_text(folder)

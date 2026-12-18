@@ -32,7 +32,7 @@ installs are repeatable.
 
 ```
 pyproject.toml     project settings, dependencies and version
-config/            settings.example.yaml (your settings.yaml is not committed)
+config/            settings-example.yaml (your settings.yaml is not committed)
 src/brotools/      broker data calendar scanner strategy risk
                    trading portfolio journal backtest api common
 web/               separate web client (HTML, CSS, JavaScript)

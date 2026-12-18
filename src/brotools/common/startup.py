@@ -37,6 +37,7 @@ def start(
 
     Raises ``SettingsError`` (after logging it) if the settings are invalid.
     """
+    settings_path = Path(settings_path)
     setup_logging(log_folder)
     log.info("BroTraders %s starting", __version__)
     try:
@@ -45,6 +46,15 @@ def start(
         log.error("%s", error)
         raise
     setup_logging(log_folder, settings.log.level)
+    if not settings_path.exists():
+        init_command = "python -m brotools.common.settings --init"
+        if settings_path != DEFAULT_PATH:
+            init_command += f' --file "{settings_path}"'
+        log.info(
+            "No settings file at %s; using built-in defaults. "
+            "Run %s to create the local file, then edit it as needed.",
+            settings_path, init_command,
+        )
 
     changes = record_changes(settings, log_folder, clock=clock)
     # The first record holds every setting: say so in one line.

@@ -25,7 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 # sits in <project>/src/brotools/common/.
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_PATH = PROJECT_ROOT / "config" / "settings.yaml"
-EXAMPLE_PATH = PROJECT_ROOT / "config" / "settings.example.yaml"
+EXAMPLE_PATH = PROJECT_ROOT / "config" / "settings-example.yaml"
 
 # IBKR default API ports for live accounts: TWS 7496, IB Gateway 4001.
 LIVE_PORTS = (7496, 4001)
@@ -294,11 +294,17 @@ def main(argv: list[str] | None = None) -> int:
     path: Path = args.file
 
     if args.init:
-        if path.exists():
-            print(f"{path} already exists and was not changed.")
-        else:
+        try:
+            example = EXAMPLE_PATH.read_bytes()
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(EXAMPLE_PATH.read_bytes())
+            with path.open("xb") as file:
+                file.write(example)
+        except FileExistsError:
+            print(f"{path} already exists and was not changed.")
+        except OSError as error:
+            print(f"Cannot create {path}: {error}", file=sys.stderr)
+            return 1
+        else:
             print(f"Created {path}")
 
     try:

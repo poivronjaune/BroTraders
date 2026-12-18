@@ -25,6 +25,11 @@ def test_data_package_is_tracked():
     assert result.returncode == 0, result.stderr
 
 
+def test_settings_template_is_tracked():
+    result = git("ls-files", "--error-unmatch", "config/settings-example.yaml")
+    assert result.returncode == 0, result.stderr
+
+
 @pytest.mark.parametrize(
     "path",
     ["src/brotools/data/new_module.py", "tests/data/test_new.py"],
