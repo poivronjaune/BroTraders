@@ -34,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
             access_log=False,
             proxy_headers=False,
             server_header=False,
+            ws="websockets-sansio",
         )
     except SettingsError:
         return 1  # already logged

@@ -1,22 +1,27 @@
-"""The backend API (M0-T5): status, read settings and update settings.
+"""The backend API: settings, IBKR connection, account and live stream.
 
 Every error has the same shape: ``{"error": "...", "problems": ["...", ...]}``.
 """
 
+import asyncio
 import logging
+import sqlite3
 import threading
+from contextlib import asynccontextmanager
 from dataclasses import asdict
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import Body, FastAPI, Request
+from fastapi import Body, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import AwareDatetime, BaseModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from starlette.exceptions import HTTPException
 
 from .. import __version__
+from ..broker import ConnectionState, ConnectionStatus
 from ..calendar import Clock, RealClock
 from ..common.history import save_and_record
 from ..common.logs import LOG_FOLDER
@@ -29,6 +34,10 @@ from ..common.settings import (
     load_settings,
     parse_settings,
 )
+from ..portfolio.models import AccountView
+from ..portfolio.service import PortfolioService
+from ..portfolio.store import PortfolioError, PortfolioStore
+from .runtime import AccountRuntime
 from .security import LocalOnly
 
 # The only address the backend listens on (plan M0, decision D4).
@@ -51,7 +60,8 @@ class Status(BaseModel):
     time: AwareDatetime
     started_at: AwareDatetime
     account_mode: str | None  # None while the settings file is invalid
-    broker: Literal["not_connected"]  # the IBKR connection arrives in M1
+    broker: Literal["not_connected", "connecting", "connected"]
+    connection: ConnectionStatus
     settings_ok: bool
     problems: list[str]
     warnings: list[Warn]
@@ -73,6 +83,31 @@ class SettingsUpdate(SettingsView):
     changed: list[ChangeView]
 
 
+class BudgetReset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    note: str = Field(default="", max_length=1000)
+
+    @field_validator("note")
+    @classmethod
+    def valid_text(cls, value: str) -> str:
+        try:
+            value.encode("utf-8")
+        except UnicodeError:
+            raise ValueError("note must be valid Unicode") from None
+        return value
+
+
+class BudgetAdjustment(BudgetReset):
+    amount_usd: Decimal = Field(allow_inf_nan=False, max_digits=18)
+
+    @field_validator("amount_usd")
+    @classmethod
+    def nonzero(cls, value: Decimal) -> Decimal:
+        if not value:
+            raise ValueError("amount_usd cannot be zero")
+        return value
+
+
 class ApiError(Exception):
     def __init__(self, status: int, message: str, problems: list[str] | None = None):
         super().__init__(message)
@@ -86,6 +121,8 @@ def create_app(
     settings_path: Path = DEFAULT_PATH,
     log_folder: Path = LOG_FOLDER,
     clock: Clock | None = None,
+    *,
+    portfolio_path: Path | None = None,
 ) -> FastAPI:
     """Build the application. ``api`` is fixed until the backend restarts.
 
@@ -96,10 +133,32 @@ def create_app(
     started_at = clock.now()
     # One change at a time: several front ends may be open.
     lock = threading.Lock()
+    disconnected = ConnectionStatus(state=ConnectionState.DISCONNECTED)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        settings = load_settings(settings_path)
+        portfolio = (
+            PortfolioService(PortfolioStore(portfolio_path), settings, clock)
+            if portfolio_path is not None else PortfolioService.from_settings(settings, clock)
+        )
+        runtime = AccountRuntime(settings, portfolio)
+        app.state.account_runtime = runtime
+        app.state.loop = asyncio.get_running_loop()
+        task = asyncio.create_task(runtime.run())
+        runtime.supervisor.start()
+        try:
+            yield
+        finally:
+            try:
+                await runtime.stop(task)
+            finally:
+                portfolio.close()
 
     app = FastAPI(
         title="BroTraders",
         version=__version__,
+        lifespan=lifespan,
         # The interactive documentation pages load scripts from the internet.
         docs_url=None,
         redoc_url=None,
@@ -132,17 +191,99 @@ def create_app(
             settings = load_settings(settings_path)
         except SettingsError as error:
             problems = error.problems
+        runtime = getattr(app.state, "account_runtime", None)
+        connection = runtime.broker.status if runtime else disconnected
         return Status(
             name="BroTraders",
             version=__version__,
             time=clock.now(),
             started_at=started_at,
             account_mode=settings.account.mode if settings else None,
-            broker="not_connected",
+            broker="not_connected" if connection.state is ConnectionState.DISCONNECTED
+            else connection.state.value,
+            connection=connection,
             settings_ok=settings is not None,
             problems=problems,
             warnings=warnings_of(settings) if settings else [],
         )
+
+    def account_runtime() -> AccountRuntime:
+        return app.state.account_runtime
+
+    def account_settings(runtime: AccountRuntime) -> Settings:
+        # A broken settings edit must not hide last known account data.
+        try:
+            return load_settings(settings_path)
+        except SettingsError:
+            return runtime.portfolio.settings
+
+    @app.get("/api/account")
+    async def account() -> AccountView:
+        runtime = account_runtime()
+        return runtime.view(account_settings(runtime))
+
+    @app.post("/api/broker/connect")
+    async def connect() -> ConnectionStatus:
+        runtime = account_runtime()
+        await runtime.connect()
+        return runtime.broker.status
+
+    @app.post("/api/broker/disconnect")
+    async def disconnect() -> ConnectionStatus:
+        runtime = account_runtime()
+        await runtime.disconnect()
+        return runtime.broker.status
+
+    @app.post("/api/budget/reset")
+    async def reset(body: BudgetReset | None = None) -> AccountView:
+        runtime = account_runtime()
+        settings = current()
+        runtime.portfolio.settings = settings
+        runtime.portfolio.reset(body.note if body else "")
+        runtime.notify()
+        return runtime.view(settings)
+
+    @app.post("/api/budget/adjustment")
+    async def adjust(body: BudgetAdjustment) -> AccountView:
+        runtime = account_runtime()
+        settings = current()
+        runtime.portfolio.adjust(body.amount_usd, body.note)
+        runtime.notify()
+        return runtime.view(settings)
+
+    @app.websocket("/api/stream")
+    async def stream(socket: WebSocket) -> None:
+        runtime = account_runtime()
+        await socket.accept()
+        queue = asyncio.Queue(maxsize=1)
+        runtime.subscribe(queue)
+
+        async def send_snapshots() -> None:
+            while True:
+                await queue.get()
+                view = runtime.view(account_settings(runtime))
+                await socket.send_json({"type": "snapshot", "data": view.model_dump(mode="json")})
+
+        async def receive_until_closed() -> None:
+            while (await socket.receive())["type"] != "websocket.disconnect":
+                pass
+
+        sender = asyncio.create_task(send_snapshots())
+        receiver = asyncio.create_task(receive_until_closed())
+        try:
+            done, _ = await asyncio.wait((sender, receiver), return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        except WebSocketDisconnect:
+            pass
+        except (PortfolioError, sqlite3.Error):
+            log.exception("The live stream could not read the portfolio")
+            await socket.close(code=1011, reason="Portfolio unavailable")
+        finally:
+            runtime.unsubscribe(queue)
+            for task in (sender, receiver):
+                task.cancel()
+            await asyncio.gather(sender, receiver, return_exceptions=True)
 
     @app.get("/api/settings")
     def read_settings() -> SettingsView:
@@ -195,6 +336,9 @@ def create_app(
                 logging.getLogger("brotools").setLevel(after.log.level.upper())
                 for warning in check_warnings(after):
                     log.warning("%s", warning.message)
+                runtime = getattr(app.state, "account_runtime", None)
+                if runtime is not None:
+                    app.state.loop.call_soon_threadsafe(runtime.notify)
 
         return SettingsUpdate(
             **view(after),
@@ -210,7 +354,17 @@ def create_app(
     async def bad_request(
         request: Request, error: RequestValidationError
     ) -> JSONResponse:
-        return _error(422, "The request body must be a JSON object of settings")
+        if request.url.path == "/api/settings":
+            return _error(422, "The request body must be a JSON object of settings")
+        return _error(422, "Invalid request", [
+            f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors()
+        ])
+
+    @app.exception_handler(PortfolioError)
+    @app.exception_handler(sqlite3.Error)
+    async def portfolio_error(request: Request, error: Exception) -> JSONResponse:
+        log.error("Cannot use the portfolio: %s", error)
+        return _error(503, "The local portfolio is unavailable")
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, error: HTTPException) -> JSONResponse:
@@ -221,7 +375,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=api.web_origins,
-        allow_methods=["GET", "PATCH"],
+        allow_methods=["GET", "PATCH", "POST"],
         allow_headers=["Content-Type"],
     )
     app.add_middleware(LocalOnly, port=api.port, web_origins=api.web_origins)

@@ -45,8 +45,8 @@ def budget_totals(
     ``starting`` is the reset amount when a reset exists, otherwise
     ``default_start_usd``. Realized PnL includes only executions with a known
     USD value (``realized_pnl_usd`` not None). When a reset exists, only
-    executions and adjustments created strictly after ``reset.created_at`` are
-    counted.
+    fills strictly after the reset are counted. Adjustments at the same time
+    are included only if the store says they were recorded after the reset.
     """
     starting = reset.amount_usd if reset is not None else default_start_usd
     realized = Decimal("0")
@@ -60,7 +60,7 @@ def budget_totals(
     for entry in adjustments:
         if entry.kind is not BudgetEntryKind.ADJUSTMENT:
             continue
-        if reset is not None and entry.created_at <= reset.created_at:
+        if reset is not None and entry.created_at < reset.created_at:
             continue
         adjustments_total += entry.amount_usd
 
