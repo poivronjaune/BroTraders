@@ -9,6 +9,7 @@ from .interface import (
     OrderError,
 )
 from .models import (
+    INSTRUMENT_SYMBOL_PATTERN,
     AccountSummary,
     AccountType,
     BracketRequest,
@@ -40,6 +41,7 @@ __all__ = [
     "ConnectionStatus",
     "CurrencyBalance",
     "Execution",
+    "INSTRUMENT_SYMBOL_PATTERN",
     "Instrument",
     "InstrumentKind",
     "Listener",

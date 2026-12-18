@@ -13,6 +13,7 @@ How to install and use the trading platform. Pages are added with each feature, 
 - [Start the backend](start.md)
 - [The Account page](account-page.md)
 - [The setup page](setup-page.md)
+- [Paper trading: instruments and regular sessions](paper-trading.md)
 
 The platform can be installed, tested and configured, its backend can be started, and its
 settings can be viewed and changed in a web page. The backend connects to your IBKR paper

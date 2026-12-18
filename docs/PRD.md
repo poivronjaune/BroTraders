@@ -479,7 +479,8 @@ Build order:
 | Later | Advanced features: scans, then the gap-up strategy, backtesting and others | |
 
 - The aim is to connect to IBKR and place paper trades first.
-- Proposed: trailing stop orders are delivered in M2 with brackets.
+- Trailing stop orders remain pending. Revisit planning after all five tasks in the
+  [M2 plan](plan-M2.md) are implemented.
 - Proposed: scans and the gap-up strategy are the first advanced features, in that order.
 - Live trading stays disabled until backtesting exists.
 - Trades are recorded in the journal automatically from the first order.

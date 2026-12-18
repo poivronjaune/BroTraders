@@ -99,6 +99,26 @@ def test_status_reports_an_invalid_file(client, file):
     assert body["problems"][0].startswith("account.mode: ")
 
 
+def test_instrument_lookup_requires_connection_and_valid_symbol(client):
+    response = client.get("/api/instruments", params={"symbol": "AAPL"})
+    assert response.status_code == 503
+    assert "Not connected" in response.json()["error"]
+    response = client.get("/api/instruments", params={"symbol": "*"})
+    assert response.status_code == 422
+
+
+def test_regular_session_is_available_without_ibkr(client):
+    response = client.get("/api/sessions/us")
+    assert response.status_code == 200
+    assert response.json() == {
+        "trading_date": "2026-12-07",
+        "as_of": "2026-12-07T14:30:00Z",
+        "opens_at": "2026-12-07T14:30:00Z",
+        "closes_at": "2026-12-07T21:00:00Z",
+        "block_reason": None,
+    }
+
+
 def test_read_settings(client, file):
     body = client.get("/api/settings").json()
     assert body["settings"] == s.Settings().model_dump()
@@ -432,7 +452,9 @@ def test_the_api_is_described(client):
     assert set(paths) == {
         "/api/status", "/api/settings", "/api/account", "/api/broker/connect",
         "/api/broker/disconnect", "/api/budget/reset", "/api/budget/adjustment",
+        "/api/instruments", "/api/sessions/us",
     }
+    assert set(paths["/api/instruments"]) == set(paths["/api/sessions/us"]) == {"get"}
 
 
 def test_account_and_live_budget_while_disconnected(client):

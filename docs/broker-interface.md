@@ -2,10 +2,10 @@
 
 Status: reviewed and accepted on 2026-12-05. Code: `src/brotools/broker/` and `src/brotools/calendar/clock.py`.
 
-The rest of the platform talks to a broker only through this interface. The IBKR connection
-(M1) and the simulator (M3) are two implementations of it. The IBKR one
-(`src/brotools/broker/ibkr.py`) only connects so far (M1-T1): account data arrives in M1-T2
-and orders in M2. The simulator does not exist yet.
+The rest of the platform talks to a broker only through this interface. The IBKR
+implementation (`src/brotools/broker/ibkr.py`) connects and reads account data (M1),
+and qualifies instruments (M2-T1). Order commands remain disabled. M3 will add the
+simulated implementation.
 
 ## Operations
 
@@ -16,7 +16,7 @@ and orders in M2. The simulator does not exist yet.
 | `positions` | Open positions |
 | `open_orders` | Every order that is not done, including ones placed by hand |
 | `executions` | Recent fills and their commissions |
-| `find_instruments` | Stocks and ETFs matching a symbol |
+| `find_instruments` | Qualified stocks and ETFs matching an exact symbol, with separate results for distinct contracts |
 | `place_order` | One order, for example closing a position |
 | `place_bracket` | Entry, protective stop and optional target together |
 | `modify_order`, `cancel_order` | Change or cancel |
@@ -46,6 +46,9 @@ Operations that talk to the broker are `async`.
   can be anything held in the account.
 - Every requested order has its own `reference`, to match it after a restart.
 - Money and prices are `Decimal`, and times have a time zone.
+- In instrument lookup results, `Instrument.exchange` is the verified primary
+  listing exchange, or empty if unknown. The routing exchange cannot establish
+  the listing.
 
 ## Not enforced here
 
@@ -62,7 +65,8 @@ Operations that talk to the broker are `async`.
 ## Clock
 
 `Clock` has `now()` (UTC) and `sleep_until(moment)`. `RealClock` is the only one for now.
-Exchange sessions and holidays are not part of this task.
+`calendar.sessions` uses that clock to report the US regular session using the
+NYSE schedule, including holidays and early closes.
 
 ## Review decisions (2026-12-05)
 

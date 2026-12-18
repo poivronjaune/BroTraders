@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import Body, FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi import Body, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -21,8 +21,16 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from starlette.exceptions import HTTPException
 
 from .. import __version__
-from ..broker import ConnectionState, ConnectionStatus
+from ..broker import (
+    INSTRUMENT_SYMBOL_PATTERN,
+    BrokerError,
+    ConnectionState,
+    ConnectionStatus,
+    Instrument,
+    NotConnectedError,
+)
 from ..calendar import Clock, RealClock
+from ..calendar.sessions import RegularSession, us_regular_session
 from ..common.history import save_and_record
 from ..common.logs import LOG_FOLDER
 from ..common.settings import (
@@ -37,6 +45,7 @@ from ..common.settings import (
 from ..portfolio.models import AccountView
 from ..portfolio.service import PortfolioService
 from ..portfolio.store import PortfolioError, PortfolioStore
+from ..risk.instruments import listing_block_reason
 from .runtime import AccountRuntime
 from .security import LocalOnly
 
@@ -52,6 +61,11 @@ log = logging.getLogger(__name__)
 class Warn(BaseModel):
     setting: str
     message: str
+
+
+class InstrumentMatch(BaseModel):
+    instrument: Instrument
+    block_reason: str | None
 
 
 class Status(BaseModel):
@@ -221,6 +235,25 @@ def create_app(
     async def account() -> AccountView:
         runtime = account_runtime()
         return runtime.view(account_settings(runtime))
+
+    @app.get("/api/instruments")
+    async def instruments(
+        symbol: Annotated[str, Query(pattern=INSTRUMENT_SYMBOL_PATTERN)],
+    ) -> list[InstrumentMatch]:
+        try:
+            matches = await account_runtime().broker.find_instruments(symbol)
+        except NotConnectedError as error:
+            raise ApiError(503, str(error)) from error
+        except BrokerError as error:
+            raise ApiError(502, str(error)) from error
+        return [
+            InstrumentMatch(instrument=instrument, block_reason=listing_block_reason(instrument))
+            for instrument in matches
+        ]
+
+    @app.get("/api/sessions/us")
+    def us_session() -> RegularSession:
+        return us_regular_session(clock)
 
     @app.post("/api/broker/connect")
     async def connect() -> ConnectionStatus:

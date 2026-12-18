@@ -19,6 +19,7 @@ Price = Annotated[Decimal, Field(gt=0)]
 Quantity = Annotated[Decimal, Field(gt=0)]
 FilledQuantity = Annotated[Decimal, Field(ge=0)]
 Shares = Annotated[int, Field(gt=0)]  # orders sent by the platform: whole shares
+INSTRUMENT_SYMBOL_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9 .-]{0,31}$"
 
 
 class _Model(BaseModel):

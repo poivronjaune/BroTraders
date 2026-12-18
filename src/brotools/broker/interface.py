@@ -71,7 +71,11 @@ class Broker(ABC):
 
     @abstractmethod
     async def find_instruments(self, symbol: str) -> list[Instrument]:
-        """Stocks and ETFs matching a symbol, possibly on several exchanges."""
+        """Qualified exact-symbol stocks and ETFs, possibly on several exchanges.
+
+        Return a stable broker ID for each listing and leave its exchange unknown
+        if the broker cannot verify the primary listing venue.
+        """
 
     # Commands. Returning does not mean filled: follow the events.
 

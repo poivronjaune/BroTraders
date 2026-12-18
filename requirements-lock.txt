@@ -17,6 +17,8 @@ click==8.5.1
     # via uvicorn
 colorama==0.4.6 ; sys_platform == 'win32'
     # via pytest
+exchange-calendars==4.13.4
+    # via brotools (pyproject.toml)
 fastapi==0.165.2
     # via brotools (pyproject.toml)
 h11==0.16.0
@@ -37,10 +39,18 @@ idna==3.21
     #   httpx2
 iniconfig==2.3.1
     # via pytest
+korean-lunar-calendar==0.4.0
+    # via exchange-calendars
+numpy==2.5.5
+    # via
+    #   exchange-calendars
+    #   pandas
 opentelemetry-api==1.46.1
     # via fastapi
 packaging==26.4
     # via pytest
+pandas==3.1.2
+    # via exchange-calendars
 pluggy==1.7.0
     # via pytest
 protobuf==7.36.2
@@ -53,12 +63,20 @@ pydantic-core==2.50.5
     # via pydantic
 pygments==2.21.0
     # via pytest
+pyluach==2.3.0
+    # via exchange-calendars
 pytest==9.2.0
     # via brotools (pyproject.toml)
+python-dateutil==4.0.0
+    # via
+    #   exchange-calendars
+    #   pandas
 pyyaml==6.0.4
     # via brotools (pyproject.toml)
 starlette==1.10.0
     # via fastapi
+toolz==1.2.0
+    # via exchange-calendars
 truststore==0.10.5 ; sys_platform != 'emscripten'
     # via
     #   httpcore2
@@ -76,7 +94,12 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
 tzdata==2026.6
-    # via ib-async
+    # via
+    #   brotools (pyproject.toml)
+    #   exchange-calendars
+    #   ib-async
+    #   pandas
+    #   python-dateutil
 uvicorn==0.55.0
     # via brotools (pyproject.toml)
 websockets==16.1.1

@@ -1,27 +1,31 @@
-"""The IBKR connection through TWS or IB Gateway (M1-T1, M1-T2).
+"""The IBKR connection through TWS or IB Gateway.
 
 This is the only part of the platform that uses ``ib_async``. It reads account
-data only after the account is known to be a paper account (PRD 5). Orders are
-still refused until M2.
+data only after the account is known to be a paper account (PRD 5). Order
+commands remain disabled during M2-T1.
 """
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Callable
 from typing import Any
 
-from ib_async import IB, AccountValue, StartupFetch
+from ib_async import IB, AccountValue, Contract, StartupFetch
 
 from ..common.settings import ConnectionSettings
 from . import account as convert
+from .instruments import qualified_stocks
 from .interface import Broker, BrokerError, Listener, NotConnectedError, OrderError
 from .models import (
+    INSTRUMENT_SYMBOL_PATTERN,
     AccountSummary,
     AccountType,
     ConnectionState,
     ConnectionStatus,
     Execution,
+    Instrument,
     Order,
     Position,
 )
@@ -277,8 +281,29 @@ class IbkrBroker(Broker):
             executions.setdefault(found.execution_id, found)
         return list(executions.values())
 
-    async def find_instruments(self, symbol):
-        raise BrokerError("Instrument search arrives in M2")
+    async def find_instruments(self, symbol: str) -> list[Instrument]:
+        symbol = symbol.strip().upper()
+        if not re.fullmatch(INSTRUMENT_SYMBOL_PATTERN, symbol):
+            raise BrokerError("Instrument lookup requires a valid exact symbol")
+        self._require_connection()
+        status = self.status
+        if status.account_type is not AccountType.PAPER or status.message:
+            raise NotConnectedError(status.message or "A paper account is required for lookup")
+        try:
+            async with asyncio.timeout(self._timeout):
+                # Leave currency unset so IBKR can return both the US and
+                # non-US listings available through SMART.
+                details = await self._ib.reqContractDetailsAsync(
+                    Contract(symbol=symbol, secType="STK", exchange="SMART"),
+                )
+        except TimeoutError as error:
+            raise BrokerError(f"IBKR instrument lookup for {symbol} timed out") from error
+        except Exception as error:
+            raise BrokerError(f"Cannot look up {symbol} in IBKR: {error}") from error
+
+        if self.status is not status:
+            raise NotConnectedError("The IBKR connection changed during lookup; try again")
+        return qualified_stocks(details, symbol)
 
     # Commands. Returning does not mean filled: follow the events.
 

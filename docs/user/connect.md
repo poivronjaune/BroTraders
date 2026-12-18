@@ -104,6 +104,9 @@ No order can be sent by this version.
 | 10 | Keep `--watch` running while that order fills and a commission appears | Fill and commission are printed as live events |
 | 11 | Run the command with Read-Only API enabled | The same data is still readable |
 
+For read-only contract lookup and a paper verification checklist, see
+[Paper trading: instruments and regular sessions](paper-trading.md).
+
 ## Problems
 
 | Message contains | What to do |

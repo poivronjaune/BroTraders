@@ -66,6 +66,15 @@ def test_no_order_can_be_placed_yet():
     asyncio.run(run())
 
 
+def test_lookup_refuses_a_blank_symbol_before_contacting_tws():
+    async def run():
+        broker = IbkrBroker(ConnectionSettings())
+        with pytest.raises(BrokerError, match="requires a valid exact symbol"):
+            await broker.find_instruments("   ")
+
+    asyncio.run(run())
+
+
 class Library:
     """The little of ``ib_async.IB`` that connecting and disconnecting use."""
 
