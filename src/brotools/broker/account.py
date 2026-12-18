@@ -321,7 +321,9 @@ def order(trade: Trade, clock: Clock | None = None) -> Order:
         status=ORDER_STATUSES.get(raw_status, OrderStatus.INACTIVE),
         time_in_force=TIME_IN_FORCE.get((source.tif or "").upper(), TimeInForce.OTHER),
         reference=source.orderRef or None,
-        parent_id=str(source.parentId) if source.parentId else None,
+        parent_id=str(source.parentPermId or source.parentId)
+        if source.parentPermId or source.parentId else None,
+        oca_group=source.ocaGroup or None,
         limit_price=price(source.lmtPrice),
         stop_price=stop_price,
         trail_amount=trail_amount,
@@ -372,6 +374,16 @@ def execution(
         or report.commissionAndFees is not None
         or report.realizedPNL is not None
     )
+    base, _, revision = source.execId.rpartition(".")
+    correction_group = None
+    if (
+        base and revision.isascii() and revision.isdigit()
+        and source.permId and source.cumQty is not None
+    ):
+        correction_group = (
+            f"{base}:{source.acctNumber}:{source.permId}:{fill.contract.conId}:"
+            f"{side.value}:{decimal(source.shares).normalize()}:{decimal(source.cumQty).normalize()}"
+        )
     return Execution(
         execution_id=source.execId,
         broker_order_id=broker_order_id,
@@ -379,9 +391,11 @@ def execution(
         side=side,
         quantity=decimal(source.shares),
         price=decimal(source.price),
-        time=aware(fill.time if fill.time else source.time, clock),
+        time=aware(source.time, clock),
         reference=reference if reference is not None else source.orderRef or None,
         commission=commission(fill, report) if has_commission else None,
+        correction_group=correction_group,
+        revision=int(revision) if correction_group else 0,
     )
 
 

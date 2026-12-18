@@ -223,7 +223,7 @@ class IbkrBroker(Broker):
         return result
 
     async def open_orders(self) -> list[Order]:
-        self._require_connection()
+        account = self._require_connection()
         try:
             # all, not just this client: orders entered by hand must be visible.
             trades = await self._ib.reqAllOpenOrdersAsync()
@@ -232,7 +232,7 @@ class IbkrBroker(Broker):
 
         orders: dict[str, Order] = {}
         for trade in trades:
-            if trade.isDone():
+            if trade.isDone() or trade.order.account not in ("", account):
                 continue
             try:
                 found = convert.order(trade)
@@ -243,7 +243,7 @@ class IbkrBroker(Broker):
         return list(orders.values())
 
     async def executions(self) -> list[Execution]:
-        self._require_connection()
+        account = self._require_connection()
         try:
             fills = await self._ib.reqExecutionsAsync()
         except Exception as error:
@@ -251,6 +251,8 @@ class IbkrBroker(Broker):
 
         executions: dict[str, Execution] = {}
         for fill in fills:
+            if fill.execution.acctNumber != account:
+                continue
             try:
                 found = convert.execution(fill)
             except (ValueError, ArithmeticError) as error:
@@ -517,6 +519,8 @@ class IbkrBroker(Broker):
             log.warning("Could not convert an order update: %s", error)
 
     def _on_exec_details(self, trade: Any, fill: Any) -> None:
+        if fill.execution.acctNumber != self._status.account_id:
+            return
         reference = getattr(getattr(trade, "order", None), "orderRef", None)
         try:
             self._emit(convert.execution(fill, reference))
@@ -524,6 +528,8 @@ class IbkrBroker(Broker):
             log.warning("Could not convert a fill: %s", error)
 
     def _on_commission(self, trade: Any, fill: Any, report: Any) -> None:
+        if fill.execution.acctNumber != self._status.account_id:
+            return
         try:
             self._emit(convert.commission(fill, report))
         except (ValueError, ArithmeticError) as error:

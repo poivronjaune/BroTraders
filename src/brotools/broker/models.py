@@ -249,6 +249,7 @@ class Order(_Model):
     time_in_force: TimeInForce = TimeInForce.DAY
     reference: Text | None = None  # None for orders placed outside the platform
     parent_id: Text | None = None  # set on the exit orders of a bracket
+    oca_group: Text | None = None  # mutually exclusive orders
     limit_price: Price | None = None
     stop_price: Price | None = None
     trail_amount: Price | None = None
@@ -278,3 +279,5 @@ class Execution(_Model):
     time: AwareDatetime
     reference: Text | None = None
     commission: Commission | None = None
+    correction_group: str | None = None
+    revision: int = 0
