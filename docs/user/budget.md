@@ -50,9 +50,9 @@ market value. Missing prices or rates are flagged separately.
 The daily loss limit compares IBKR's profit and loss for the day, converted to
 USD, with the configured percentage of the current budget (default: 3%).
 [Trade preview](paper-trading.md#preview-a-long-bracket) blocks at or above
-that loss and when the daily P&L is unavailable. The account page continues
-to show its current status; persistent lockout and cancellation come in later
-M2 tasks.
+that loss and when the daily P&L is unavailable. A breach observed during the
+US regular session is [recorded for the rest of that trading day](journal.md),
+even if P&L recovers or the backend restarts. Cancellation comes in M2-T4.
 
 Preview sizing uses the current budget for position and per-trade risk limits.
 It includes estimated entry commission when checking remaining virtual budget

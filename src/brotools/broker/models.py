@@ -266,6 +266,7 @@ class Order(_Model):
     average_fill_price: Price | None = None
     message: str | None = None  # for example the reason for a rejection
     updated_at: AwareDatetime
+    durable_order_id: Text | None = None  # stable across broker connections
 
 
 class Commission(_Model):
@@ -289,3 +290,4 @@ class Execution(_Model):
     commission: Commission | None = None
     correction_group: str | None = None
     revision: int = 0
+    durable_order_id: Text | None = None

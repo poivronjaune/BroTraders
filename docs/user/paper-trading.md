@@ -1,7 +1,8 @@
 # Paper trading: instruments, hours and risk preview
 
 You can look up instruments, check market hours and preview a proposed trade.
-The preview does not place, approve or save orders.
+The preview does not approve, save or send an order. To save a proposal and
+add notes, see [Trade journal and notes](journal.md).
 The browser trade form comes later in M2.
 
 ## Find an instrument

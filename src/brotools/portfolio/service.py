@@ -212,7 +212,7 @@ class PortfolioService:
         if any(row.risk_usd is None for row in risks.positions):
             warnings.append("Total open risk excludes positions with unavailable prices or rates")
         if risks.daily_loss_limit_exceeded:
-            warnings.append("Today's loss has passed the daily limit (information only)")
+            warnings.append("Today's loss has reached the daily limit")
         if summary is not None and risks.daily_pnl_usd is None:
             warnings.append("Daily loss status is unavailable: waiting for IBKR P&L or an exchange rate")
 

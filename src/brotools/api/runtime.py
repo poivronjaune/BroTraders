@@ -3,22 +3,26 @@
 import asyncio
 import logging
 import sqlite3
+from collections.abc import Callable
 from contextlib import suppress
 from datetime import datetime, timedelta
 
 from ..broker import (
-    AccountSummary, BrokerError, BrokerEvent, ConnectionState, ConnectionStatus,
+    AccountSummary, AccountType, BrokerError, BrokerEvent, ConnectionState, ConnectionStatus,
     Execution, Order, Position,
 )
 from ..broker.ibkr import IbkrBroker
 from ..broker.supervisor import ConnectionSupervisor
-from ..calendar.sessions import us_regular_session
-from ..common.settings import Settings
+from ..calendar.sessions import NEW_YORK, us_regular_session
+from ..common.settings import Settings, SettingsError
+from ..journal.models import Proposal, RiskSnapshot
+from ..journal.store import JournalConflict, JournalStore
 from ..portfolio.models import AccountView
 from ..portfolio.service import PortfolioService
 from ..portfolio.store import PortfolioError
 from ..risk.preview import TradePreview, TradePreviewRequest, assess_preview
 from ..trading.preview import qualify_preview
+from ..trading.reconciliation import observe_daily_loss, protection_alerts
 
 log = logging.getLogger(__name__)
 REFRESH_SECONDS = 5
@@ -29,8 +33,13 @@ MAX_PREVIEW_SNAPSHOT_AGE = timedelta(seconds=REFRESH_SECONDS + REQUEST_TIMEOUT)
 class AccountRuntime:
     """All broker and portfolio work takes place on the server event loop."""
 
-    def __init__(self, settings: Settings, portfolio: PortfolioService):
+    def __init__(
+        self, settings: Settings, portfolio: PortfolioService,
+        read_settings: Callable[[], Settings] | None = None,
+    ):
         self.portfolio = portfolio
+        self.journal = JournalStore(portfolio.store)
+        self._read_settings = read_settings
         self.broker = IbkrBroker(settings.connection)
         self.supervisor = ConnectionSupervisor(self.broker, settings.connection.retry_seconds)
         self.summary: AccountSummary | None = None
@@ -74,10 +83,28 @@ class AccountRuntime:
 
     def view(self, settings: Settings) -> AccountView:
         self.portfolio.settings = settings
-        return self.portfolio.account_view(
+        account = self.portfolio.account_view(
             connection=self.broker.status, summary=self.summary,
             positions=self.positions, orders=self.orders, stale_reason=self.stale_reason,
         )
+        if account.account is None:
+            return account
+        _, protection = self.journal.snapshot(account.account.account_id)
+        warnings = account.warnings + self._entry_gates(account.account.account_id)
+        if not account.stale:
+            warnings += protection
+        return account.model_copy(update={"warnings": warnings})
+
+    def _entry_gates(self, account_id: str | None) -> tuple[str, ...]:
+        if not account_id:
+            return ()
+        day = self.portfolio.clock.now().astimezone(NEW_YORK).date()
+        reasons = []
+        if self.journal.loss_lockout(account_id, day):
+            reasons.append("The daily loss limit is locked for this US trading day")
+        if self.journal.reservation(account_id):
+            reasons.append("An earlier app submission is awaiting broker reconciliation")
+        return tuple(reasons)
 
     async def preview(self, request: TradePreviewRequest, settings: Settings) -> TradePreview:
         qualified = await qualify_preview(self.broker, request)
@@ -95,7 +122,34 @@ class AccountRuntime:
             request, settings=settings, account=account, session=session,
             instrument=qualified.instrument, increments=qualified.increments,
             lookup_problem=qualified.problem,
+            entry_gate_reasons=self._entry_gates(account.connection.account_id),
         )
+
+    async def propose(self, request: TradePreviewRequest, settings: Settings) -> Proposal:
+        connection = self.broker.status
+        review = await self.preview(request, settings)
+        if review.block_reasons:
+            raise JournalConflict("; ".join(review.block_reasons))
+        if connection is not self.broker.status or not connection.account_id:
+            raise JournalConflict("The paper account changed; review the trade again")
+        return self.journal.save_proposal(connection.account_id, review, RiskSnapshot.from_settings(settings))
+
+    def _observe_loss(
+        self, summary: AccountSummary, positions: list[Position], orders: list[Order],
+    ) -> None:
+        if summary.daily_pnl is None or summary.daily_pnl >= 0:
+            return
+        session = us_regular_session(self.portfolio.clock)
+        if session.block_reason:
+            return
+        if self._read_settings is not None:
+            try:
+                self.portfolio.settings = self._read_settings()
+            except SettingsError:
+                pass  # Existing account tracking continues with the last valid settings.
+        budget = self.portfolio.budget_view(summary=summary, positions=positions, orders=orders)
+        risk = self.portfolio.risk_view(summary=summary, positions=positions, orders=orders, budget=budget)
+        observe_daily_loss(self.journal, summary.account_id, risk, session)
 
     def subscribe(self, queue: asyncio.Queue) -> None:
         self._clients.add(queue)
@@ -122,8 +176,20 @@ class AccountRuntime:
             self._changed.set()
         try:
             self.portfolio.on_broker_event(event)
+            status = self.broker.status
+            if status.account_type is AccountType.PAPER and status.account_id and not status.message:
+                if isinstance(event, Order):
+                    self.journal.record_order(status.account_id, event)
+                elif (
+                    isinstance(event, AccountSummary) and event.account_id == status.account_id
+                ):
+                    self._observe_loss(event, self.positions, self.orders)
         except (PortfolioError, sqlite3.Error):
             log.exception("Could not record an IBKR account event; will retry from the snapshot")
+            self._generation += 1
+            self._snapshot_at = None
+            self.stale_reason = "Could not record the IBKR account event"
+            self._changed.set()
         if isinstance(event, AccountSummary) and not self.stale_reason:
             self.summary = event
         if isinstance(event, Position) and not self.stale_reason:
@@ -152,7 +218,14 @@ class AccountRuntime:
                 summary = await self.broker.account_summary()
             if generation != self._generation:
                 return
+            status = self.broker.status
+            if status.account_type is not AccountType.PAPER or status.account_id != summary.account_id:
+                raise BrokerError("IBKR snapshot did not match the connected paper account")
             self.portfolio.sync(summary=summary, executions=executions)
+            self._observe_loss(summary, positions, orders)
+            self.journal.reconcile_snapshot(
+                summary.account_id, orders, protection_alerts(positions, orders), self.portfolio.clock.now(),
+            )
         except (BrokerError, PortfolioError, sqlite3.Error, TimeoutError) as error:
             if generation == self._generation:
                 reason = f"Could not refresh the IBKR account: {error or 'request timed out'}"

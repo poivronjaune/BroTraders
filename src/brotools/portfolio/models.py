@@ -60,6 +60,7 @@ class StoredExecution(_Model):
     updated_at: AwareDatetime
     correction_group: str | None = None
     revision: int = 0
+    durable_order_id: str | None = None
 
 
 class BudgetView(_Model):

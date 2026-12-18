@@ -148,6 +148,23 @@ def test_trade_preview_refuses_unconfigured_origin(client):
     assert response.status_code == 403
 
 
+def test_proposal_cannot_be_saved_from_disconnected_preview(client):
+    response = client.post("/api/trades/proposals", headers=FROM_WEB, json=PREVIEW)
+    assert response.status_code == 409
+    assert "Not connected" in response.json()["error"]
+    assert client.get("/api/journal/DU1").json()["proposals"] == []
+
+
+def test_journal_validates_paper_accounts_notes_and_origins(client):
+    proposal_id = "a" * 32
+    route = f"/api/journal/DU1/{proposal_id}"
+    assert client.get(route).status_code == 404
+    assert client.get("/api/journal/U1").status_code == 422
+    assert client.post(f"{route}/notes", json={"text": "example"}).status_code == 403
+    assert client.post(f"{route}/notes", headers=FROM_WEB, json={"text": " \n "}).status_code == 422
+    assert client.post(f"{route}/notes", headers=FROM_WEB, json={"text": "example"}).status_code == 404
+
+
 def test_read_settings(client, file):
     body = client.get("/api/settings").json()
     assert body["settings"] == s.Settings().model_dump()
@@ -482,6 +499,8 @@ def test_the_api_is_described(client):
         "/api/status", "/api/settings", "/api/account", "/api/broker/connect",
         "/api/broker/disconnect", "/api/budget/reset", "/api/budget/adjustment",
         "/api/instruments", "/api/sessions/us", "/api/trades/preview",
+        "/api/trades/proposals", "/api/journal/{account_id}",
+        "/api/journal/{account_id}/{proposal_id}", "/api/journal/{account_id}/{proposal_id}/notes",
     }
     assert set(paths["/api/instruments"]) == set(paths["/api/sessions/us"]) == {"get"}
 

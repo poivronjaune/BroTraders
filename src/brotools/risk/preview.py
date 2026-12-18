@@ -71,17 +71,31 @@ class TradeEstimate(BaseModel):
         return self.entry_value_usd + self.entry_commission_usd
 
 
+class ReviewRisk(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    virtual_budget_usd: Decimal
+    available_budget_usd: Decimal
+    buying_power_usd: Decimal
+    daily_pnl_usd: Decimal
+    daily_loss_limit_usd: Decimal
+    maximum_position_value_usd: Decimal
+    risk_per_trade_usd: Decimal
+
+
 class TradePreview(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     as_of: AwareDatetime
     request: TradePreviewRequest
+    account_id: str | None = None
     instrument: Instrument | None = None
     maximum_quantity: int | None = None
     estimate: TradeEstimate | None = None
     terms: BracketTerms | None = None
     block_reasons: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    risk: ReviewRisk | None = None
 
 
 @dataclass(frozen=True)
@@ -197,10 +211,12 @@ def assess_preview(
     settings: Settings, account: AccountView, session: RegularSession,
     instrument: Instrument | None, increments: tuple[PriceIncrement, ...] = (),
     lookup_problem: str | None = None,
+    entry_gate_reasons: tuple[str, ...] = (),
 ) -> TradePreview:
     """Apply the same checks for any caller, taking no broker or storage actions."""
     warnings = [warning.message for warning in check_warnings(settings)]
     blocks = _account_blocks(account, instrument, settings)
+    blocks.extend(entry_gate_reasons)
     if session.block_reason:
         blocks.append(session.block_reason)
     if lookup_problem:
@@ -223,7 +239,7 @@ def assess_preview(
         blocks.append("IBKR buying power cannot be converted to USD")
     if blocks or summary is None or rate is None:
         return TradePreview(
-            as_of=session.as_of, request=trade, instrument=instrument,
+            as_of=session.as_of, request=trade, account_id=account.connection.account_id, instrument=instrument,
             block_reasons=tuple(blocks), warnings=tuple(warnings),
         )
 
@@ -256,6 +272,14 @@ def assess_preview(
             stop_price=trade.stop_price, target_price=trade.target_price,
         )
     return TradePreview(
-        as_of=session.as_of, request=trade, instrument=instrument, maximum_quantity=maximum,
+        as_of=session.as_of, request=trade, account_id=account.connection.account_id,
+        instrument=instrument, maximum_quantity=maximum,
         estimate=estimate, terms=terms, block_reasons=tuple(blocks), warnings=tuple(warnings),
+        risk=ReviewRisk(
+            virtual_budget_usd=budget, available_budget_usd=limits.available_budget_usd,
+            buying_power_usd=limits.buying_power_usd, daily_pnl_usd=account.risk.daily_pnl_usd,
+            daily_loss_limit_usd=account.risk.daily_loss_limit_usd,
+            maximum_position_value_usd=limits.position_value_usd,
+            risk_per_trade_usd=limits.loss_at_stop_usd,
+        ),
     )

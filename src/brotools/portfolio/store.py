@@ -24,7 +24,7 @@ from ..broker.models import (
 )
 from .models import BudgetEntry, BudgetEntryKind, StoredExecution
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS budget_entries (
@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS executions (
         CHECK (raw_status IN ('fill_only', 'complete')),
     updated_at TEXT NOT NULL,
     correction_group TEXT,
-    revision INTEGER NOT NULL
+    revision INTEGER NOT NULL,
+    durable_order_id TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_executions_fill_time ON executions(fill_time);
 CREATE INDEX IF NOT EXISTS idx_executions_account_time
@@ -121,10 +122,16 @@ class PortfolioStore:
             connection.execute("PRAGMA foreign_keys = ON")
             connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(SCHEMA)
-            version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version < SCHEMA_VERSION:
-                connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
-            connection.commit()
+            with connection:
+                connection.execute("BEGIN IMMEDIATE")
+                version = connection.execute("PRAGMA user_version").fetchone()[0]
+                if version < SCHEMA_VERSION:
+                    columns = {
+                        row["name"] for row in connection.execute("PRAGMA table_info(executions)")
+                    }
+                    if "durable_order_id" not in columns:
+                        connection.execute("ALTER TABLE executions ADD COLUMN durable_order_id TEXT")
+                    connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         except sqlite3.Error as error:
             connection.close()
             raise PortfolioError(f"Cannot open {self.path}: {error}") from error
@@ -147,6 +154,11 @@ class PortfolioStore:
             self.open()
         assert self._connection is not None
         return self._connection
+
+    @property
+    def connection(self) -> sqlite3.Connection:
+        """Shared connection for journal tables and the canonical execution ledger."""
+        return self._db()
 
     # Budget entries
 
@@ -232,16 +244,21 @@ class PortfolioStore:
 
     # Executions and commissions
 
-    def list_executions(self, after: datetime | None = None) -> list[StoredExecution]:
+    def list_executions(
+        self, after: datetime | None = None, *, account_id: str | None = None,
+    ) -> list[StoredExecution]:
         sql = (
             "SELECT * FROM executions AS fill WHERE NOT EXISTS ("
             "SELECT 1 FROM executions AS newer WHERE newer.correction_group = fill.correction_group "
-            "AND newer.revision > fill.revision)"
+            "AND newer.account_id = fill.account_id AND newer.revision > fill.revision)"
         )
-        args: tuple = ()
+        args = []
         if after is not None:
             sql += " AND fill_time > ?"
-            args = (_iso(after),)
+            args.append(_iso(after))
+        if account_id is not None:
+            sql += " AND account_id = ?"
+            args.append(account_id)
         sql += " ORDER BY fill_time, execution_id"
         return [self._load(row) for row in self._db().execute(sql, args)]
 
@@ -287,11 +304,14 @@ class PortfolioStore:
             updated_at=updated_at or execution.time,
             correction_group=execution.correction_group,
             revision=execution.revision,
+            durable_order_id=execution.durable_order_id,
         )
         database = self._db()
         with database:
             database.execute("BEGIN IMMEDIATE")
             existing = self.get_execution(execution.execution_id)
+            if existing and existing.account_id and account_id and existing.account_id != account_id:
+                raise PortfolioError("IBKR reported an execution ID already owned by another account")
             if existing is None:
                 existing = stored.model_copy(update={
                     "commission_amount": None, "commission_currency": None,
@@ -405,8 +425,8 @@ class PortfolioStore:
             "broker_instrument_id, side, quantity, price, fill_time, "
             "commission_amount, commission_currency, realized_pnl, "
             "realized_pnl_usd, fx_rate_to_usd, fx_time, raw_status, updated_at, "
-            "correction_group, revision) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "correction_group, revision, durable_order_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         )
 
     @staticmethod
@@ -420,7 +440,7 @@ class PortfolioStore:
             _text(row.realized_pnl), _text(row.realized_pnl_usd),
             _text(row.fx_rate_to_usd), _iso(row.fx_time) if row.fx_time else None,
             row.status, _iso(row.updated_at),
-            row.correction_group, row.revision,
+            row.correction_group, row.revision, row.durable_order_id,
         )
 
     @staticmethod
@@ -452,11 +472,18 @@ class PortfolioStore:
             updated_at=_time(row["updated_at"]),
             correction_group=row["correction_group"],
             revision=row["revision"],
+            durable_order_id=row["durable_order_id"],
         )
 
     def _merge(self, incoming: StoredExecution, existing: StoredExecution) -> None:
         """Never overwrite a fill or an already recorded commission."""
         updates: dict[str, object] = {}
+        if not existing.account_id and incoming.account_id:
+            updates["account_id"] = incoming.account_id
+        if existing.reference is None and incoming.reference is not None:
+            updates["reference"] = incoming.reference
+        if existing.durable_order_id is None and incoming.durable_order_id is not None:
+            updates["durable_order_id"] = incoming.durable_order_id
         if existing.commission_amount is None and incoming.commission_amount is not None:
             updates.update(
                 commission_amount=str(incoming.commission_amount),

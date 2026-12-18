@@ -330,6 +330,7 @@ def order(trade: Trade, clock: Clock | None = None) -> Order:
         average_fill_price=price(status.avgFillPrice),
         message=message,
         updated_at=aware(last.time if last is not None else None, clock),
+        durable_order_id=str(source.permId) if source.permId else None,
     )
 
 
@@ -392,6 +393,7 @@ def execution(
         commission=commission(fill, report) if has_commission else None,
         correction_group=correction_group,
         revision=int(revision) if correction_group else 0,
+        durable_order_id=str(source.permId) if source.permId else None,
     )
 
 

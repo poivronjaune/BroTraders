@@ -30,7 +30,7 @@ from ..broker import (
     NotConnectedError,
 )
 from ..calendar import Clock, RealClock
-from ..calendar.sessions import RegularSession, us_regular_session
+from ..calendar.sessions import NEW_YORK, RegularSession, us_regular_session
 from ..common.history import save_and_record
 from ..common.logs import LOG_FOLDER
 from ..common.settings import (
@@ -42,6 +42,11 @@ from ..common.settings import (
     load_settings,
     parse_settings,
 )
+from ..journal.models import (
+    JournalNote, JournalOverview, NoteInput, PaperAccountId, Proposal, ProposalId, TradeJournal,
+)
+from ..journal.service import overview, trade_details
+from ..journal.store import JournalConflict
 from ..portfolio.models import AccountView
 from ..portfolio.service import PortfolioService
 from ..portfolio.store import PortfolioError, PortfolioStore
@@ -157,7 +162,7 @@ def create_app(
             PortfolioService(PortfolioStore(portfolio_path), settings, clock)
             if portfolio_path is not None else PortfolioService.from_settings(settings, clock)
         )
-        runtime = AccountRuntime(settings, portfolio)
+        runtime = AccountRuntime(settings, portfolio, lambda: load_settings(settings_path))
         app.state.account_runtime = runtime
         app.state.loop = asyncio.get_running_loop()
         task = asyncio.create_task(runtime.run())
@@ -259,6 +264,35 @@ def create_app(
     @app.post("/api/trades/preview")
     async def preview_trade(body: TradePreviewRequest) -> TradePreview:
         return await account_runtime().preview(body, current())
+
+    @app.post("/api/trades/proposals", status_code=201)
+    async def save_trade_proposal(body: TradePreviewRequest) -> Proposal:
+        return await account_runtime().propose(body, current())
+
+    @app.get("/api/journal/{account_id}")
+    async def journal(
+        account_id: PaperAccountId,
+        limit: Annotated[int, Query(ge=1, le=500)] = 100,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ) -> JournalOverview:
+        day = clock.now().astimezone(NEW_YORK).date()
+        return overview(account_runtime().journal, account_id, day, limit, offset)
+
+    @app.get("/api/journal/{account_id}/{proposal_id}")
+    async def journal_trade(account_id: PaperAccountId, proposal_id: ProposalId) -> TradeJournal:
+        entry = trade_details(account_runtime().journal, account_id, proposal_id)
+        if entry is None:
+            raise ApiError(404, "Trade proposal was not found for this paper account")
+        return entry
+
+    @app.post("/api/journal/{account_id}/{proposal_id}/notes", status_code=201)
+    async def save_trade_note(
+        account_id: PaperAccountId, proposal_id: ProposalId, body: NoteInput,
+    ) -> JournalNote:
+        note = account_runtime().journal.add_note(account_id, proposal_id, body.text, clock.now())
+        if note is None:
+            raise ApiError(404, "Trade proposal was not found for this paper account")
+        return note
 
     @app.post("/api/broker/connect")
     async def connect() -> ConnectionStatus:
@@ -387,6 +421,10 @@ def create_app(
     @app.exception_handler(ApiError)
     async def api_error(request: Request, error: ApiError) -> JSONResponse:
         return _error(error.status, error.message, error.problems)
+
+    @app.exception_handler(JournalConflict)
+    async def journal_conflict(request: Request, error: JournalConflict) -> JSONResponse:
+        return _error(409, str(error))
 
     @app.exception_handler(RequestValidationError)
     async def bad_request(

@@ -34,8 +34,8 @@ Operations that talk to the broker are `async`.
 | `Position` | Quantity (negative if short), average cost, price and profit when known |
 | `OrderRequest` | An order the platform wants to place |
 | `BracketRequest` | The parts of a bracket |
-| `Order` | An order as the broker reports it |
-| `Execution`, `Commission` | A fill, and its cost, which can arrive later |
+| `Order` | An order as the broker reports it, with a durable order ID when assigned |
+| `Execution`, `Commission` | A fill, its link to the order when known, and its cost, which can arrive later |
 | `ConnectionStatus` | State, and whether the account is paper, live, simulated or unknown |
 
 ## Rules enforced
@@ -50,6 +50,9 @@ Operations that talk to the broker are `async`.
 - In instrument lookup results, `Instrument.exchange` is the verified primary
   listing exchange, or empty if unknown. The routing exchange cannot establish
   the listing.
+- Journal reconciliation (M2-T3) matches the platform's reference or a durable
+  broker order ID within the account. An ID local to a connection is not
+  reliable enough to link history after a restart.
 
 ## Not enforced here
 
