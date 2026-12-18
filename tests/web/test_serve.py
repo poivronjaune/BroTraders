@@ -57,6 +57,7 @@ def test_the_page_is_served_at_the_root(base):
     [
         ("/", "text/html"),
         ("/setup.html", "text/html"),
+        ("/favicon.ico", "image/x-icon"),
         ("/css/style.css", "text/css"),
         ("/js/setup.js", "text/javascript"),
         ("/js/account.js", "text/javascript"),
