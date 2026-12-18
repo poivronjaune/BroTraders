@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brotools"
+version = "0.1.5"
+description = "BroTraders: algorithmic trading platform for Interactive Brokers"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+# Other libraries are added by the task that first needs them.
+dependencies = [
+    "fastapi>=0.165,<1",
+    "ib_async>=3.0,<4",
+    "pydantic>=2.12,<3",
+    "pyyaml>=6.0,<7",
+    "uvicorn>=0.55,<1",
+    "websockets>=15,<17",
+]
+
+[project.scripts]
+backend = "brotools.api.__main__:main"
+frontend = "brotools.web_client:main"
+
+[project.optional-dependencies]
+dev = [
+    "httpx2>=2,<3",  # used by the FastAPI test client
+    "pytest>=8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib mode keeps test folders such as tests/calendar from hiding
+# standard library modules with the same name.
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
