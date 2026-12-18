@@ -7,49 +7,131 @@
   <link rel="stylesheet" href="css/style.css">
   <script src="config.js"></script>
   <script src="js/api.js" defer></script>
-  <script src="js/setup.js" defer></script>
+  <script src="js/account.js" defer></script>
 </head>
 <body>
   <header class="top">
     <h1>Bro Traders</h1>
+    <nav class="page-nav" aria-label="Main navigation">
+      <a href="./" aria-current="page">Account</a>
+      <a href="setup.html">Setup</a>
+    </nav>
     <ul class="chips" aria-label="Platform status">
-      <li class="chip" id="chip-version">Version: ...</li>
-      <li class="chip" id="chip-mode">Account: ...</li>
-      <li class="chip" id="chip-broker">IBKR: ...</li>
-      <li class="chip" id="chip-backend">Backend: ...</li>
+      <li class="chip" id="chip-version">Version: —</li>
+      <li class="chip paper">Account: PAPER</li>
+      <li class="chip" id="chip-broker">IBKR: —</li>
+      <li class="chip" id="chip-backend">Backend: checking</li>
     </ul>
   </header>
 
-  <main>
-    <h2 class="page-title">Setup</h2>
+  <main class="account-page">
+    <div class="account-heading">
+      <div>
+        <h2 class="page-title">Account</h2>
+        <p class="intro" id="account-detail">Waiting for the backend.</p>
+      </div>
+      <div class="account-actions">
+        <button id="connect" class="primary" type="button" disabled>Connect</button>
+        <button id="disconnect" type="button" disabled>Disconnect</button>
+      </div>
+    </div>
+    <p class="help">Last broker update: <time id="last-update">—</time></p>
 
-    <div id="banner" class="banner" role="status" aria-live="polite" hidden></div>
-
-    <section id="warnings" class="warnings" aria-labelledby="warnings-title" hidden>
+    <p class="banner" id="stale" role="status">Waiting for live account data.</p>
+    <p class="banner" id="action-message" role="status" hidden></p>
+    <section class="warnings" aria-labelledby="warnings-title" id="account-warnings" hidden>
       <h3 id="warnings-title">Warnings</h3>
       <ul id="warning-list"></ul>
     </section>
 
-    <form id="settings-form" novalidate hidden>
-      <div id="sections"></div>
+    <section class="card" aria-labelledby="summary-title">
+      <h3 id="summary-title">Account summary</h3>
+      <dl class="account-metrics">
+        <div><dt>Net liquidation</dt><dd id="net-liquidation">—</dd></div>
+        <div><dt>Cash</dt><dd id="total-cash">—</dd></div>
+        <div><dt>Buying power</dt><dd id="buying-power">—</dd></div>
+        <div><dt>Today's P&amp;L</dt><dd id="daily-pnl">—</dd></div>
+      </dl>
+    </section>
 
-      <div class="actions" id="actions">
-        <button type="submit" id="save" class="primary" disabled>Save changes</button>
-        <button type="button" id="discard" disabled>Discard changes</button>
-        <span id="pending" class="pending" aria-live="polite"></span>
+    <div class="account-grid">
+      <section class="card" aria-labelledby="budget-title">
+        <h3 id="budget-title">Virtual budget <span class="unit">(USD)</span></h3>
+        <dl class="account-metrics">
+          <div><dt>Budget</dt><dd id="budget-total">—</dd></div>
+          <div><dt>Used</dt><dd id="budget-used">—</dd></div>
+          <div><dt>Available</dt><dd id="budget-available">—</dd></div>
+          <div><dt>Net realized P&amp;L since reset</dt><dd id="net-realized">—</dd></div>
+        </dl>
+        <p class="help" id="budget-detail"></p>
+        <p class="help">Commissions since reset: <span id="commissions">—</span></p>
+        <form id="budget-form" class="budget-controls">
+          <label for="adjustment">Adjustment (USD)</label>
+          <input id="adjustment" class="number" type="text" inputmode="decimal" placeholder="-25.50">
+          <label for="budget-note">Note (optional)</label>
+          <input id="budget-note" type="text" maxlength="1000">
+          <div class="account-actions">
+            <button id="apply-adjustment" type="submit" disabled>Apply adjustment</button>
+            <button id="reset-budget" type="button" disabled>Reset budget</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="risk-title">
+        <h3 id="risk-title">Risk</h3>
+        <dl class="account-metrics">
+          <div><dt>Total open risk (USD)</dt><dd id="open-risk">—</dd></div>
+          <div><dt>Daily loss limit (USD)</dt><dd id="loss-limit">—</dd></div>
+        </dl>
+        <p id="loss-status">Daily loss status unavailable.</p>
+        <p class="help" id="no-stop"></p>
+        <p class="help">Loss status is informational.</p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="balances-title">
+      <h3 id="balances-title">Currency balances</h3>
+      <p class="help" id="exchange-rate">CAD/USD rate unavailable.</p>
+      <div class="table-wrap">
+        <table aria-labelledby="balances-title">
+          <thead><tr>
+            <th scope="col">Currency</th><th scope="col">Cash balance</th>
+            <th scope="col">Rate to account currency</th><th scope="col">Equivalent in other currency</th>
+          </tr></thead>
+          <tbody id="balances"></tbody>
+        </table>
       </div>
-    </form>
+    </section>
 
-    <p id="loading" class="loading">Loading...</p>
+    <section class="card" aria-labelledby="positions-title">
+      <h3 id="positions-title">Open positions</h3>
+      <div class="table-wrap">
+        <table aria-labelledby="positions-title">
+          <thead><tr>
+            <th scope="col">Symbol</th><th scope="col">Shares</th><th scope="col">Average cost</th>
+            <th scope="col">Market price</th><th scope="col">Market value</th>
+            <th scope="col">Unrealized P&amp;L</th><th scope="col">Working stop</th>
+            <th scope="col">Risk (USD)</th>
+          </tr></thead>
+          <tbody id="positions"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="orders-title">
+      <h3 id="orders-title">Working orders</h3>
+      <div class="table-wrap">
+        <table aria-labelledby="orders-title">
+          <thead><tr>
+            <th scope="col">Symbol</th><th scope="col">Side</th><th scope="col">Type</th>
+            <th scope="col">Quantity</th><th scope="col">Filled</th><th scope="col">Limit</th>
+            <th scope="col">Stop</th><th scope="col">Status</th><th scope="col">TIF</th>
+          </tr></thead>
+          <tbody id="orders"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
-
-  <footer>
-    <p>Settings are saved in <code>config/settings.yaml</code> and every change is written to the
-    settings history. Saving removes the comments from that file.</p>
-  </footer>
-
-  <noscript>
-    <p class="banner error">This page needs JavaScript to show and change the settings.</p>
-  </noscript>
+  <noscript><p class="banner error">This page needs JavaScript to show account data.</p></noscript>
 </body>
 </html>

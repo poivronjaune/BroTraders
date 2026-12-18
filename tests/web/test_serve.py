@@ -47,15 +47,19 @@ def test_listens_on_this_computer_only():
 def test_the_page_is_served_at_the_root(base):
     response = get(base + "/")
     assert response.status == 200
-    assert b"<title>Bro Traders</title>" in response.read()
+    html = response.read()
+    assert b"<title>Bro Traders</title>" in html
+    assert b">Account</h2>" in html
 
 
 @pytest.mark.parametrize(
     "path, kind",
     [
         ("/", "text/html"),
+        ("/setup.html", "text/html"),
         ("/css/style.css", "text/css"),
         ("/js/setup.js", "text/javascript"),
+        ("/js/account.js", "text/javascript"),
         ("/js/api.js", "text/javascript"),
         ("/config.js", "text/javascript"),
         ("/js/fields.json", "application/json"),
@@ -71,6 +75,7 @@ def test_security_headers(base):
     assert headers["X-Content-Type-Options"] == "nosniff"
     assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
     assert "default-src 'self'" in headers["Content-Security-Policy"]
+    assert "ws://127.0.0.1:* ws://localhost:*" in headers["Content-Security-Policy"]
 
 
 @pytest.mark.parametrize(

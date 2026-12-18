@@ -79,6 +79,27 @@ code {
   letter-spacing: 0.01em;
 }
 
+.page-nav,
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-nav a {
+  padding: 5px 9px;
+  color: var(--accent);
+  border-radius: 6px;
+}
+
+.page-nav a[aria-current="page"] {
+  color: var(--text);
+  background: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -272,6 +293,78 @@ button.primary {
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .pending { color: var(--muted); font-size: 0.9rem; }
+
+/* ---- account dashboard ---- */
+
+.account-page { max-width: 1220px; }
+.account-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.account-heading .page-title { margin: 0; }
+.account-heading .intro { margin: 4px 0 0; }
+.account-page #stale { margin-top: 12px; }
+.account-page .card { padding-bottom: 16px; }
+.account-page .warning {
+  color: var(--warn);
+  font-weight: 600;
+}
+.banner.stale {
+  color: var(--warn);
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  gap: 16px;
+}
+.account-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.account-metrics > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.account-metrics dt { color: var(--muted); font-size: 0.85rem; }
+.account-metrics dd {
+  margin: 2px 0 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.budget-controls {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+.budget-controls .account-actions { grid-column: 1 / -1; }
+.table-wrap { overflow-x: auto; margin-top: 8px; }
+.account-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.account-page th,
+.account-page td {
+  padding: 7px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.account-page thead { background: var(--bg); }
+.account-page tbody tr:last-child td { border-bottom: 0; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 

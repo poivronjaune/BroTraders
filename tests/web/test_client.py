@@ -10,7 +10,10 @@ from brotools.api.app import READ_ONLY
 from brotools.common.settings import Settings
 
 WEB = Path(__file__).resolve().parents[2] / "web"
-FILES = ["index.html", "config.js", "css/style.css", "js/api.js", "js/setup.js", "js/fields.json"]
+FILES = [
+    "index.html", "setup.html", "config.js", "css/style.css",
+    "js/api.js", "js/account.js", "js/setup.js", "js/fields.json",
+]
 
 
 def text(name):
@@ -95,6 +98,16 @@ def test_the_page_is_titled_bro_traders():
     assert "<h1>Bro Traders</h1>" in html
 
 
+def test_navigation_keeps_account_and_setup_separate():
+    account = text("index.html")
+    setup = text("setup.html")
+    assert 'href="setup.html">Setup' in account
+    assert 'href="./">Account' in setup
+    assert 'src="js/account.js"' in account
+    assert 'src="js/setup.js"' in setup
+    assert 'id="settings-form"' not in account
+
+
 def test_page_loads_nothing_from_the_internet():
     # It must work offline, and must not leak anything to other sites.
     for name in FILES:
@@ -106,7 +119,7 @@ def test_page_loads_nothing_from_the_internet():
 
 
 def test_page_never_builds_html_from_values():
-    for name in ("js/api.js", "js/setup.js"):
+    for name in ("js/api.js", "js/setup.js", "js/account.js"):
         source = text(name)
         for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
             assert unsafe not in source, f"{name} uses {unsafe}"
@@ -114,7 +127,11 @@ def test_page_never_builds_html_from_values():
 
 def test_page_uses_only_endpoints_the_backend_has():
     used = set(re.findall(r'"(/api/[\w/]+)"', text("js/api.js")))
-    assert used == {"/api/status", "/api/settings"}
+    assert used == {
+        "/api/status", "/api/settings", "/api/account", "/api/stream",
+        "/api/broker/connect", "/api/broker/disconnect", "/api/budget/reset",
+        "/api/budget/adjustment",
+    }
 
 
 def test_page_reads_the_fields_the_api_returns():

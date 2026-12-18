@@ -57,5 +57,15 @@
     settings: () => request("GET", "/api/settings"),
     // Only the settings to change, as nested sections: {"risk": {"risk_per_trade_pct": 0.5}}
     update: (changes) => request("PATCH", "/api/settings", changes),
+    account: () => request("GET", "/api/account"),
+    connect: () => request("POST", "/api/broker/connect"),
+    disconnect: () => request("POST", "/api/broker/disconnect"),
+    resetBudget: (note) => request("POST", "/api/budget/reset", { note }),
+    adjustBudget: (amount_usd, note) => request("POST", "/api/budget/adjustment", { amount_usd, note }),
+    accountStream() {
+      const stream = new URL("/api/stream", base);
+      stream.protocol = stream.protocol === "https:" ? "wss:" : "ws:";
+      return new WebSocket(stream);
+    },
   };
 })();

@@ -2,7 +2,7 @@
 
 The backend is the program that holds the platform's logic. Web pages and other tools talk to
 it through its API. It connects to paper TWS or IB Gateway automatically, even when the
-[setup page](setup-page.md) is closed. See [Connect to IBKR](connect.md) for TWS setup.
+[Account page](account-page.md) is closed. See [Connect to IBKR](connect.md) for TWS setup.
 The API has no order commands.
 
 All commands are for PowerShell, in the `BroTraders` folder with `(.venv)` active. See
