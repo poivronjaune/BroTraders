@@ -45,3 +45,5 @@ market value. Missing prices or rates are flagged separately.
 The daily loss limit compares IBKR's profit and loss for the day, converted to
 USD, with the configured percentage of the current budget (default: 3%). This
 status is informational.
+The live command waits briefly for IBKR's first P&L update. If it doesn't
+arrive, daily loss status is unavailable even when balances and budget are shown.

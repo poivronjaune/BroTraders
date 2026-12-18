@@ -5,7 +5,7 @@ import asyncio
 import sqlite3
 from decimal import Decimal, InvalidOperation
 
-from ..broker import BrokerError, ConnectionState, ConnectionStatus
+from ..broker import AccountSummary, BrokerError, BrokerEvent, ConnectionState, ConnectionStatus
 from ..broker.ibkr import IbkrBroker
 from ..common.logs import close_logging
 from ..common.settings import SettingsError
@@ -14,18 +14,33 @@ from .models import AccountView
 from .service import PortfolioService
 from .store import PortfolioError
 
+INITIAL_PNL_TIMEOUT = 3
+
 
 async def read_account(service: PortfolioService) -> AccountView:
     broker = IbkrBroker(service.settings.connection)
-    unsubscribe = broker.subscribe(service.on_broker_event)
+    pnl_ready = asyncio.Event()
+
+    def on_event(event: BrokerEvent) -> None:
+        if isinstance(event, AccountSummary) and event.daily_pnl is not None:
+            pnl_ready.set()
+        service.on_broker_event(event)
+
+    unsubscribe = broker.subscribe(on_event)
     try:
-        connection = await broker.connect()
-        summary = await broker.account_summary()
+        await broker.connect()
+        await broker.account_summary()
         positions = await broker.positions()
         orders = await broker.open_orders()
-        service.sync(summary=summary, executions=await broker.executions())
+        executions = await broker.executions()
+        try:
+            await asyncio.wait_for(pnl_ready.wait(), INITIAL_PNL_TIMEOUT)
+        except TimeoutError:
+            pass  # A missing P&L stays unknown in the view.
+        summary = await broker.account_summary()
+        service.sync(summary=summary, executions=executions)
         return service.account_view(
-            connection=connection, summary=summary, positions=positions, orders=orders,
+            connection=broker.status, summary=summary, positions=positions, orders=orders,
         )
     finally:
         unsubscribe()
