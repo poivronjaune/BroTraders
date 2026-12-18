@@ -107,26 +107,19 @@ SIDES = {
 
 def decimal(value: object) -> Decimal:
     """Convert an IBKR number to ``Decimal`` without binary rounding."""
-    if isinstance(value, Decimal):
-        number = value
-    elif value is None or value == "" or value == UNSET_DOUBLE:
-        return Decimal(0)
-    else:
-        number = Decimal(str(value))
-    if not number.is_finite() or abs(number) == _UNSET_DECIMAL:
-        return Decimal(0)
-    return number
+    number = optional_decimal(value)
+    return number if number is not None else Decimal(0)
 
 
 def optional_decimal(value: object) -> Decimal | None:
     """A number that may be absent, for example a price before a fill."""
-    if value is None or value == "" or value == UNSET_DOUBLE:
+    if value is None or value == "":
         return None
     try:
-        number = decimal(value)
+        number = value if isinstance(value, Decimal) else Decimal(str(value))
     except (ArithmeticError, ValueError):
         return None
-    return None if not number.is_finite() or abs(number) == _UNSET_DECIMAL else number
+    return None if not number.is_finite() or number.copy_abs() == _UNSET_DECIMAL else number
 
 
 def price(value: object) -> Decimal | None:

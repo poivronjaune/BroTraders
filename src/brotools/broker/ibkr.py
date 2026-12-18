@@ -144,9 +144,17 @@ class IbkrBroker(Broker):
 
     async def disconnect(self) -> None:
         # The status first, so that this is not reported as a lost connection.
+        account = self._status.account_id
         self._set(ConnectionState.DISCONNECTED)
-        self._stop_feeds()
-        await self._close()
+        try:
+            if account and isinstance(self._ib, IB) and self._ib.isConnected():
+                for entry in self._ib.pnlSingle(account):
+                    self._ib.cancelPnLSingle(entry.account, entry.modelCode, entry.conId)
+                for entry in self._ib.pnl(account):
+                    self._ib.cancelPnL(entry.account, entry.modelCode)
+        finally:
+            self._stop_feeds()
+            await self._close()
 
     def subscribe(self, listener: Listener) -> Callable[[], None]:
         self._listeners.append(listener)
@@ -382,8 +390,7 @@ class IbkrBroker(Broker):
         method = getattr(self._ib, "reqAccountSummaryAsync", None)
         if callable(method):
             try:
-                for value in await method():
-                    self._cache_value(value)
+                await asyncio.wait_for(method(), self._timeout)
             except Exception:
                 log.debug("Account summary request failed", exc_info=True)
 

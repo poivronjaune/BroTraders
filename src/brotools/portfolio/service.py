@@ -213,6 +213,8 @@ class PortfolioService:
             warnings.append("Total open risk excludes positions with unavailable prices or rates")
         if risks.daily_loss_limit_exceeded:
             warnings.append("Today's loss has passed the daily limit (information only)")
+        if summary is not None and risks.daily_pnl_usd is None:
+            warnings.append("Daily loss status is unavailable: waiting for IBKR P&L or an exchange rate")
 
         if stale_reason is None:
             if connection.state is not ConnectionState.CONNECTED:

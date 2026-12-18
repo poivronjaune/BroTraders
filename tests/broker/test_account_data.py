@@ -70,6 +70,9 @@ def test_decimal_conversion_uses_strings_and_handles_unset():
     assert convert.decimal(Decimal("2.25")) == Decimal("2.25")
     assert convert.decimal(convert.UNSET_DOUBLE) == Decimal(0)
     assert convert.optional_decimal(None) is None
+    assert convert.optional_decimal(str(convert.UNSET_DOUBLE)) is None
+    assert convert.optional_decimal(float("nan")) is None
+    assert convert.optional_decimal(0.0) == Decimal("0")
     assert convert.price(Decimal("-1")) is None
     assert convert.price(Decimal("0")) is None
 
