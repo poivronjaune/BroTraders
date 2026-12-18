@@ -12,7 +12,7 @@
   const $ = (id) => document.getElementById(id);
   const state = {
     view: null, live: false, reachable: false, busy: false,
-    received: 0, polling: false, version: null,
+    received: 0, polling: false, version: null, waitingForConnection: false,
   };
 
   function money(value, currency) {
@@ -61,6 +61,9 @@
     const broker = $("chip-broker");
     broker.textContent = `IBKR: ${label(connection?.state)}`;
     broker.classList.toggle("ok", connection?.state === "connected" && !view.stale);
+    if (state.waitingForConnection && connection?.state === "connected" && !connection.message) {
+      message("Connected to IBKR.", "success");
+    }
     $("chip-backend").textContent = state.live ? "Backend: live" :
       state.reachable ? "Backend: reachable" : "Backend: waiting";
     $("chip-backend").classList.toggle("ok", state.live);
@@ -75,8 +78,8 @@
       reason = "No recent broker update.";
     }
     const stale = $("stale");
-    const message = reason ? `Account data may be stale. ${reason}` : "";
-    if (stale.textContent !== message) stale.textContent = message;
+    const staleText = reason ? `Account data may be stale. ${reason}` : "";
+    if (stale.textContent !== staleText) stale.textContent = staleText;
     stale.classList.toggle("stale", Boolean(view));
     stale.hidden = !reason;
 
@@ -235,14 +238,15 @@
     };
   }
 
-  function message(text, kind) {
+  function message(text, kind, waitingForConnection = false) {
     const banner = $("action-message");
-    banner.textContent = text;
-    banner.className = `banner ${kind}`;
+    $("action-message-text").textContent = text;
+    banner.className = `banner account-notice ${kind}`;
     banner.hidden = !text;
+    state.waitingForConnection = waitingForConnection;
   }
 
-  async function perform(request, success) {
+  async function perform(request, success, waitingForConnection = false) {
     if (state.busy) return;
     state.busy = true;
     state.received += 1;  // Ignore any fallback request that was already in flight.
@@ -252,7 +256,7 @@
     try {
       const reply = await request();
       if (reply.budget && received === state.received) showSnapshot(reply);
-      message(success, "success");
+      message(success, "success", waitingForConnection);
       return true;
     } catch (error) {
       message([error.message, ...(error.problems ?? [])].join(" "), "error");
@@ -269,7 +273,8 @@
     return;
   }
 
-  $("connect").addEventListener("click", () => perform(api.connect, "Connection requested."));
+  $("close-action-message").addEventListener("click", () => message("", ""));
+  $("connect").addEventListener("click", () => perform(api.connect, "Connection requested.", true));
   $("disconnect").addEventListener("click", () => perform(api.disconnect, "Disconnected. Automatic retries paused."));
   $("reset-budget").addEventListener("click", async () => {
     if (!window.confirm("Reset the budget to the amount in Setup? Open positions will still count as used.")) return;
