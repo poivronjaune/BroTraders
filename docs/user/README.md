@@ -8,6 +8,7 @@ How to install and use the trading platform. Pages are added with each feature, 
 - [Install and test](install.md)
 - [Settings](settings.md)
 - [Connect to IBKR](connect.md)
+- [Virtual budget and risk](budget.md)
 - [Logs and settings history](logs.md)
 - [Start the backend](start.md)
 - [The setup page](setup-page.md)

@@ -4,7 +4,7 @@ The objects come from ``ib_async`` itself. Only the values are made up; there is
 no fake broker, and no connection to TWS is needed for these tests.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -244,3 +244,22 @@ def test_queries_need_a_connection():
     import asyncio
 
     asyncio.run(run())
+
+
+def test_fill_uses_trade_time_and_identifies_broker_corrections():
+    def convert_fill(revision, cumulative):
+        source = Execution(
+            execId=f"0002.0003.01.{revision}", time=NOW, acctNumber="DU6285381",
+            side="SLD", shares=Decimal(4), price=Decimal(22), permId=345,
+            cumQty=Decimal(cumulative),
+        )
+        return convert.execution(Fill(
+            contract(), source, CommissionReport(), NOW + timedelta(minutes=1)
+        ))
+
+    first = convert_fill("01", 4)
+    correction = convert_fill("02", 4)
+    other = convert_fill("01", 8)
+    assert first.time == NOW
+    assert first.correction_group == correction.correction_group != other.correction_group
+    assert correction.revision == 2
