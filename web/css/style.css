@@ -215,7 +215,9 @@ footer {
 .control label { font-weight: 600; }
 
 input[type="text"],
-select {
+input[type="number"],
+select,
+textarea {
   min-width: 0;
   width: 100%;
   max-width: 360px;
@@ -383,6 +385,23 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .account-page thead { background: var(--bg); }
 .account-page tbody tr:last-child td { border-bottom: 0; }
+
+/* ---- paper trade and journal ---- */
+.workflow-form {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.workflow-form label { font-weight: 600; }
+.workflow-form .account-actions { margin-top: 8px; }
+.workflow-form textarea { max-width: 600px; resize: vertical; }
+.workflow > .help:first-of-type { margin-bottom: 12px; }
+.workflow-section { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 10px; }
+.workflow-section h4 { margin: 0 0 6px; }
+.workflow-section .account-actions { margin-top: 10px; }
+.history-pages { margin-top: 12px; }
+.trade-notes li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.trade-notes time { color: var(--muted); font-size: 0.85rem; }
 
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 

@@ -1,9 +1,25 @@
 # Trade journal and notes
 
-M2-T3 can save an eligible paper trade as a proposal, show recorded broker
-activity, and save plain-text notes. Saving a proposal does not approve it or
+The journal saves eligible paper trade proposals, recorded broker activity,
+and plain-text notes. Saving a proposal does not approve it or
 send an order to IBKR. [Paper approval](paper-trading.md#approve-a-paper-bracket)
-is an explicit next action. The browser journal comes in M2-T5.
+is an explicit next action.
+
+## Use the browser
+
+- Open **Journal** from the navigation. It opens the connected paper account
+  automatically; while IBKR is disconnected, enter the paper account ID and
+  select **Open journal**. The backend must still be running to read stored history.
+- Select a trade to see the reviewed terms, approval state, broker order events,
+  fills, commissions, and notes. An unapproved proposal shows an explicit
+  approval panel. If the backend reports an unconfirmed submission, review the
+  message and the TWS order list before taking further action.
+- Under **Notes**, enter plain text and select **Save note**. Keep the trade URL
+  to return to the same record after a restart or in a second tab.
+- **Back to trade list** shows app proposals separately from unmatched TWS orders
+  and fills. Older recorded activity is available using **Older activity**.
+
+The sections below show the corresponding API commands.
 
 ## Save a proposal
 
@@ -38,7 +54,7 @@ Invoke-RestMethod "$tradeUrl/notes" -Method Post -Headers $headers `
 
 Keep `account_id` and `proposal_id` to find the trade after restarting the backend.
 Once recorded, the journal and its notes are available when TWS is disconnected.
-The account list shows up to 100 items in each list by default; use `limit` and
+The API shows up to 100 items in each list by default; use `limit` and
 `offset` query parameters to read older entries.
 
 - **App proposals** show linked broker order events, fills, actual costs, and

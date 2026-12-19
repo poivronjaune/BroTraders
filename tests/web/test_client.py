@@ -13,8 +13,8 @@ from brotools.common.settings import Settings
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 FILES = [
-    "index.html", "setup.html", "config.js", "css/style.css",
-    "js/api.js", "js/account.js", "js/setup.js", "js/fields.json",
+    "index.html", "setup.html", "trade.html", "journal.html", "config.js", "css/style.css",
+    "js/api.js", "js/account.js", "js/setup.js", "js/fields.json", "js/paper.js", "js/trade.js", "js/journal.js",
 ]
 
 
@@ -175,7 +175,7 @@ def test_page_loads_nothing_from_the_internet():
 
 
 def test_page_never_builds_html_from_values():
-    for name in ("js/api.js", "js/setup.js", "js/account.js"):
+    for name in (file for file in FILES if file.endswith(".js")):
         source = text(name)
         for unsafe in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
             assert unsafe not in source, f"{name} uses {unsafe}"
@@ -186,7 +186,8 @@ def test_page_uses_only_endpoints_the_backend_has():
     assert used == {
         "/api/status", "/api/settings", "/api/account", "/api/stream",
         "/api/broker/connect", "/api/broker/disconnect", "/api/budget/reset",
-        "/api/budget/adjustment",
+        "/api/budget/adjustment", "/api/instruments", "/api/sessions/us", "/api/trades/preview",
+        "/api/trades/proposals", "/api/journal",
     }
 
 
@@ -194,3 +195,14 @@ def test_page_reads_the_fields_the_api_returns():
     source = text("js/setup.js")
     for name in ("read_only", "warnings", "settings_ok", "started_at", "account_mode", "broker", "version", "changed"):
         assert name in source, name
+
+
+def test_paper_trade_browser_flow_and_api_requests():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is needed to execute the paper trading scripts")
+    script = Path(__file__).with_name("paper_flow.cjs")
+    result = subprocess.run(
+        [node, str(script), str(WEB)], capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 0, result.stderr

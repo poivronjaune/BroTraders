@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journal · Bro Traders</title>
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/paper.js" defer></script>
+  <script src="js/journal.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Bro Traders</h1>
+    <nav class="page-nav" aria-label="Main navigation">
+      <a href="./">Account</a>
+      <a href="trade.html">Trade</a>
+      <a href="journal.html" aria-current="page">Journal</a>
+      <a href="setup.html">Setup</a>
+    </nav>
+    <ul class="chips" aria-label="Platform status">
+      <li class="chip" id="paper-version">Version: —</li>
+      <li class="chip paper">Account: PAPER</li>
+      <li class="chip" id="paper-broker">IBKR: —</li>
+      <li class="chip" id="paper-backend">Backend: waiting</li>
+    </ul>
+  </header>
+  <main class="account-page workflow">
+    <div class="account-heading">
+      <h2 class="page-title">Paper trading journal</h2>
+      <a href="trade.html">New trade preview</a>
+    </div>
+    <p class="help" id="paper-session"></p>
+    <p class="banner stale" id="paper-stale" role="status">Waiting for live account data.</p>
+    <section class="warnings" id="paper-warnings" aria-labelledby="paper-warnings-title" hidden>
+      <h3 id="paper-warnings-title">Account warnings and protection</h3>
+      <ul id="paper-warnings-list"></ul>
+    </section>
+    <p class="banner" role="status" id="journal-message" hidden></p>
+    <p class="banner" role="status" id="journal-load-error" hidden></p>
+
+    <section class="card" aria-labelledby="journal-account-title">
+      <h3 id="journal-account-title">Journal account</h3>
+      <form class="workflow-form" id="journal-account-form">
+        <label for="journal-account">Paper account ID</label>
+        <input id="journal-account" type="text" pattern="D[A-Za-z0-9]{1,31}" maxlength="32"
+               required autocomplete="off" spellcheck="false" placeholder="DU…">
+        <div class="account-actions"><button>Open journal</button></div>
+      </form>
+      <p class="help" id="journal-status">Connect to select the current account, or enter an account ID to read saved history.</p>
+      <p class="message warning" id="journal-lockout" hidden></p>
+      <ul class="message warning" id="journal-alerts"></ul>
+    </section>
+
+    <section class="card" id="journal-detail" aria-labelledby="trade-detail-title" hidden>
+      <div class="account-heading">
+        <h3 id="trade-detail-title">Trade detail</h3>
+        <a id="back-to-list">Back to trade list</a>
+      </div>
+      <p class="intro" id="trade-detail-status" role="status"></p>
+      <dl class="account-metrics" id="proposal-values"></dl>
+      <ul class="message warning" id="proposal-warnings"></ul>
+      <p class="message warning" id="submission-message" hidden></p>
+      <p class="message warning" id="protection-status"></p>
+
+      <div class="workflow-section" id="approval-panel" hidden>
+        <h4>Approve this proposal</h4>
+        <p class="help" id="approval-status"></p>
+        <div class="account-actions">
+          <label><input type="checkbox" id="confirm-approval" disabled> I reviewed these exact paper bracket terms.</label>
+          <button type="button" id="approve" class="primary" disabled>Approve paper bracket</button>
+        </div>
+      </div>
+
+      <div class="workflow-section">
+        <h4 id="order-history-title">Broker order events</h4>
+        <p class="help">These are recorded events. Check the Account page for the current working order list.</p>
+        <div class="table-wrap">
+          <table aria-labelledby="order-history-title">
+            <thead><tr><th>At</th><th>Leg</th><th>Status</th><th>Shares</th><th>Filled</th><th>Price</th><th>Broker ID / message</th></tr></thead>
+            <tbody id="order-history"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="workflow-section">
+        <h4 id="fill-history-title">Fills and commissions</h4>
+        <p class="help" id="fill-summary"></p>
+        <div class="table-wrap">
+          <table aria-labelledby="fill-history-title">
+            <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Shares</th><th>Price</th><th>Commission</th><th>Net realized P&amp;L (USD)</th></tr></thead>
+            <tbody id="fill-history"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="workflow-section">
+        <h4>Notes</h4>
+        <ul id="trade-notes" class="trade-notes"></ul>
+        <form class="workflow-form" id="note-form">
+          <label for="note">Add a note</label>
+          <textarea id="note" rows="3" required maxlength="2000"></textarea>
+          <div class="account-actions"><button type="submit" id="save-note" disabled>Save note</button></div>
+        </form>
+      </div>
+    </section>
+
+    <div id="journal-history" hidden>
+      <section class="card" aria-labelledby="proposals-title">
+        <h3 id="proposals-title">App proposals and trades</h3>
+        <div class="table-wrap">
+          <table aria-labelledby="proposals-title">
+            <thead><tr><th>Trade</th><th>Opened in journal</th><th>Submission state</th></tr></thead>
+            <tbody id="proposals"></tbody>
+          </table>
+        </div>
+        <div class="account-actions history-pages">
+          <a id="journal-newer" hidden>Newer activity</a>
+          <a id="journal-older" hidden>Older activity</a>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="external-orders-title">
+        <h3 id="external-orders-title">External TWS orders</h3>
+        <p class="help">Last observed status; a missing order is not assumed to be cancelled.</p>
+        <div class="table-wrap">
+          <table aria-labelledby="external-orders-title">
+            <thead><tr><th>Last seen</th><th>Symbol</th><th>Side</th><th>Status</th><th>Shares</th><th>Filled</th><th>Broker ID</th></tr></thead>
+            <tbody id="external-orders"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="external-fills-title">
+        <h3 id="external-fills-title">External TWS fills</h3>
+        <div class="table-wrap">
+          <table aria-labelledby="external-fills-title">
+            <thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Shares</th><th>Price</th><th>Commission</th><th>Net realized P&amp;L (USD)</th></tr></thead>
+            <tbody id="external-fills"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <noscript><p class="banner error">This page needs JavaScript to show the paper trading journal.</p></noscript>
+</body>
+</html>

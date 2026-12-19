@@ -1,14 +1,37 @@
-# Paper trading: instruments, hours and risk preview
+# Paper trading
 
 You can look up instruments, check market hours and preview a proposed trade.
 The preview does not approve, save or send an order. To save a proposal and
 add notes, see [Trade journal and notes](journal.md).
-The browser trade form comes later in M2.
+## Use the browser
+
+1. Start the [backend and web client](start.md), sign in to IBKR paper, and
+   confirm **Account** shows a current paper snapshot.
+2. Open **Trade**. Enter the exact symbol, choose the intended US listing by
+   exchange and contract ID, and enter the entry, stop and target prices.
+   Leave **Shares** blank for the suggested size, or enter your own whole-share
+   quantity.
+3. Select **Review trade**. Fix any blocking errors and check the prices, size,
+   estimated loss, net reward-to-risk and warnings. **Save reviewed proposal**
+   keeps that size for the next review. **Open saved proposal in Journal** shows
+   exactly what was stored. Neither action sends orders.
+4. For a [supervised paper check](#approve-a-paper-bracket), open that journal
+   proposal, read the final terms, check **I reviewed these exact paper bracket
+   terms**, and select **Approve paper bracket**. Check the result in both
+   Journal and TWS. Open the same proposal URL in a second tab to see the same
+   approval and broker activity.
+
+The browser shows regular-session hours in local time, labeled with the US
+trading date. If the account goes stale, reconnect from **Account** and wait
+for a current snapshot. The backend still rechecks the account at approval.
+
+The remaining sections show the same operations through the API for testing.
 
 ## Find an instrument
 
 Start [TWS or IB Gateway](connect.md) with your paper login, then
-[start the backend](start.md). Leave **Read-Only API** enabled for this task.
+[start the backend](start.md). Leave **Read-Only API** enabled while looking up
+contracts and reviewing trades.
 In PowerShell, using the default backend address:
 
 ```powershell
@@ -144,3 +167,6 @@ in TWS. An order can still fill before IBKR accepts a cancellation.
 4. With a fresh account snapshot in a regular session, preview a valid bracket
    and retry with an off-increment price or more shares than the suggested size.
    Check the block reasons and confirm no new orders appear in TWS.
+
+Use the [M2 paper acceptance checklist](../plan-M2.md#5-acceptance-on-ibkr-paper)
+for order submission, stops, fills and daily-loss enforcement.

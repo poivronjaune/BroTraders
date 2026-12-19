@@ -50,6 +50,12 @@
     return data;
   }
 
+  const journalPath = "/api/journal";
+  const proposalsPath = "/api/trades/proposals";
+  const accountJournal = (account) => `${journalPath}/${encodeURIComponent(account)}`;
+  const proposalJournal = (account, proposal) =>
+    `${accountJournal(account)}/${encodeURIComponent(proposal)}`;
+
   window.BroApi = {
     base,
     ApiError,
@@ -62,6 +68,17 @@
     disconnect: () => request("POST", "/api/broker/disconnect"),
     resetBudget: (note) => request("POST", "/api/budget/reset", { note }),
     adjustBudget: (amount_usd, note) => request("POST", "/api/budget/adjustment", { amount_usd, note }),
+    instruments: (symbol) =>
+      request("GET", "/api/instruments" + "?" + new URLSearchParams({ symbol })),
+    usSession: () => request("GET", "/api/sessions/us"),
+    preview: (trade) => request("POST", "/api/trades/preview", trade),
+    saveProposal: (trade) => request("POST", proposalsPath, trade),
+    approveProposal: (account, proposal) =>
+      request("POST", `${proposalsPath}/${encodeURIComponent(account)}/${encodeURIComponent(proposal)}/approve`),
+    journal: (account, limit, offset) =>
+      request("GET", `${accountJournal(account)}?${new URLSearchParams({ limit, offset })}`),
+    journalTrade: (account, proposal) => request("GET", proposalJournal(account, proposal)),
+    addNote: (account, proposal, text) => request("POST", `${proposalJournal(account, proposal)}/notes`, { text }),
     accountStream() {
       const stream = new URL("/api/stream", base);
       stream.protocol = stream.protocol === "https:" ? "wss:" : "ws:";

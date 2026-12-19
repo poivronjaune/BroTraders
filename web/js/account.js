@@ -142,7 +142,7 @@
     const loss = $("loss-status");
     if (risk.daily_pnl_usd == null) loss.textContent = "Daily loss status unavailable.";
     else {
-      const status = risk.daily_loss_limit_exceeded ? "Daily loss limit reached" : "Within daily loss limit";
+      const status = risk.daily_loss_limit_exceeded ? "Daily loss limit reached" : "Current P&L within threshold";
       loss.textContent = `${status} · Today's P&L: ${money(risk.daily_pnl_usd, "USD")}`;
     }
     loss.classList.toggle("warning", risk.daily_loss_limit_exceeded);

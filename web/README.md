@@ -3,7 +3,8 @@
 The separate "Bro Traders" web client (M0-T6). Plain HTML, CSS and a little JavaScript. No build
 step, no libraries, nothing loaded from the internet. It talks to the backend through its public
 API only. See the [Account page guide](../docs/user/account-page.md) and
-the [Setup page guide](../docs/user/setup-page.md).
+the [Setup page guide](../docs/user/setup-page.md), and the
+[paper trading guide](../docs/user/paper-trading.md).
 
 ```powershell
 python -m brotools.api      # the backend, in one window
@@ -15,11 +16,15 @@ python web\serve.py         # this client, in another; then open http://127.0.0.
 | File | Role |
 |---|---|
 | `index.html` | The live Account home page |
+| `trade.html` | Instrument lookup, trade preview, and save proposal |
+| `journal.html` | Proposal review and approval, order and fill history, and notes |
 | `setup.html` | The settings page |
 | `config.js` | Backend port (change it only if `api.port` changed) |
 | `css/style.css` | Styles, light and dark |
 | `js/api.js` | The only code that calls the backend or opens its WebSocket |
 | `js/account.js` | Renders live account snapshots and handles budget and broker controls |
+| `js/paper.js` | Shared account stream, session status, and display helpers for the paper pages |
+| `js/trade.js`, `js/journal.js` | Paper trade and journal page actions |
 | `js/setup.js` | The setup page: builds the form, tracks edits, saves |
 | `js/fields.json` | Label, unit and help for every setting |
 | `serve.py` | Static web server for this folder, on 127.0.0.1 only (Python standard library) |
@@ -67,3 +72,22 @@ prefer:
 - [ ] Put `bogus: 1` at the end of the settings file and reload: the page lists the problem and
       shows no form. Remove the line afterwards.
 - [ ] Set Risk per trade back to `1`.
+
+## Paper trading browser checklist
+
+- [ ] From **Account**, open **Trade** and look up a cross-listed symbol. A
+      Canadian listing is disabled with an explanation; the qualified US listing
+      can be selected.
+- [ ] Try a bad tick size or a size over the risk limit. The preview explains the
+      block and does not let you save it. Editing an already reviewed field
+      invalidates that review.
+- [ ] Save a valid proposal and open its Journal link in two tabs. Verify the
+      proposal and its exact terms are visible in both; no order is sent by saving.
+- [ ] With verification disabled, disconnected data, or a daily lockout, the
+      approval controls explain why they are unavailable. If settings change
+      before approval, check that the browser shows the backend's refusal.
+- [ ] In a supervised paper session, approve the same proposal from both tabs.
+      Check both tabs show the same approval and TWS receives one bracket.
+- [ ] Check fills and commissions in the detail page. Save a note and verify it
+      in the other tab and after restarting the backend, even without TWS.
+- [ ] Complete the [broker acceptance checklist](../docs/plan-M2.md#5-acceptance-on-ibkr-paper).

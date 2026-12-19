@@ -13,7 +13,7 @@ How to install and use the trading platform. Pages are added with each feature, 
 - [Start the backend](start.md)
 - [The Account page](account-page.md)
 - [The setup page](setup-page.md)
-- [Paper trading: instruments, hours and risk preview](paper-trading.md)
+- [Paper trading: browser workflow, hours and risk preview](paper-trading.md)
 - [Trade journal and notes](journal.md)
 
 The platform can be installed, tested and configured, its backend can be started, and its

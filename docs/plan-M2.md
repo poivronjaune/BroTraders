@@ -1,6 +1,6 @@
 # Plan: M2 Paper trading
 
-Status: draft for review. Build and review one task at a time.
+Status: implemented through M2-T5 (`0.2.5`). Supervised IBKR paper acceptance is pending.
 
 ## 1. Outcome
 
@@ -159,6 +159,20 @@ and the M3 simulator are outside this milestone.
   the links from `docs/user/README.md`.
 
 ## 5. Acceptance on IBKR paper
+
+### Verification recorded for M2-T5
+
+Chrome was tested against the public API and a temporary SQLite database with an
+isolated broker fixture. The browser blocked an off-increment preview, saved a
+valid proposal without sending it, and recorded one bracket submission for two
+tab approvals. It displayed a partial fill, late commission, stop coverage and
+daily-loss lockout. The saved note and the lockout were visible after restarting
+the backend. This verifies the browser and local persistence, not IBKR order
+behavior. A separate read-only check against IBKR paper in Chrome displayed both
+SHOP listings, blocked the Canadian listing and refused the US preview after
+regular hours. No orders were sent to IBKR in either check.
+
+### Remaining supervised checks
 
 Run during a supported US regular session with TWS or IB Gateway connected to paper.
 Use automated tests for calculations, persistence, API behavior while disconnected

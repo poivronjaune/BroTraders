@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trade · Bro Traders</title>
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/paper.js" defer></script>
+  <script src="js/trade.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Bro Traders</h1>
+    <nav class="page-nav" aria-label="Main navigation">
+      <a href="./">Account</a>
+      <a href="trade.html" aria-current="page">Trade</a>
+      <a href="journal.html">Journal</a>
+      <a href="setup.html">Setup</a>
+    </nav>
+    <ul class="chips" aria-label="Platform status">
+      <li class="chip" id="paper-version">Version: —</li>
+      <li class="chip paper">Account: PAPER</li>
+      <li class="chip" id="paper-broker">IBKR: —</li>
+      <li class="chip" id="paper-backend">Backend: waiting</li>
+    </ul>
+  </header>
+  <main class="account-page workflow">
+    <h2 class="page-title">Paper trade</h2>
+    <p class="intro">Look up a US listing, review a long bracket, then save a proposal to approve in the Journal.</p>
+    <p class="help" id="paper-session"></p>
+    <p class="banner stale" role="status" id="paper-stale">Waiting for live account data.</p>
+    <section class="warnings" id="paper-warnings" aria-labelledby="paper-warnings-title" hidden>
+      <h3 id="paper-warnings-title">Account warnings and protection</h3>
+      <ul id="paper-warnings-list"></ul>
+    </section>
+    <p class="banner" id="trade-message" role="status" hidden></p>
+
+    <div class="account-grid">
+      <section class="card" aria-labelledby="listing-title">
+        <h3 id="listing-title">1. Find a listing</h3>
+        <form class="workflow-form" id="lookup-form">
+          <label for="symbol">Exact symbol</label>
+          <input id="symbol" type="text" maxlength="32" placeholder="SHOP" required spellcheck="false" autocomplete="off">
+          <div class="account-actions"><button type="submit" id="lookup" disabled>Find listings</button></div>
+        </form>
+        <div class="workflow-form">
+          <label for="listing">IBKR contract</label>
+          <select id="listing" disabled><option value="">Find a listing first</option></select>
+          <ul class="help" id="listing-blocks"></ul>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="order-title">
+        <h3 id="order-title">2. Enter a long bracket</h3>
+        <form class="workflow-form" id="trade-form">
+          <label for="entry">Entry limit price (USD)</label>
+          <input type="text" id="entry" class="number" inputmode="decimal" required>
+          <label for="stop">Stop trigger (USD)</label>
+          <input type="text" id="stop" class="number" inputmode="decimal" required>
+          <label for="target">Profit target (USD)</label>
+          <input type="text" id="target" class="number" inputmode="decimal" required>
+          <label for="shares">Shares (optional)</label>
+          <input type="number" id="shares" class="number" min="1" step="1" max="2147483647"
+                 placeholder="Suggest size" aria-describedby="shares-help">
+          <p class="help" id="shares-help">Leave blank to size the trade using the risk limits.</p>
+          <div class="account-actions">
+            <button class="primary" type="submit" id="preview" disabled>Review trade</button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <section class="card" id="trade-review" aria-labelledby="review-title" hidden>
+      <h3 id="review-title" tabindex="-1">3. Review and save</h3>
+      <p class="intro" id="review-contract"></p>
+      <dl class="account-metrics" id="review-values"></dl>
+      <ul class="message error" id="review-blocks"></ul>
+      <ul class="message warning" id="review-warnings"></ul>
+      <p class="help" id="review-detail"></p>
+      <div class="account-actions">
+        <button type="button" id="save-proposal" class="primary" disabled>Save reviewed proposal</button>
+        <a id="open-proposal" hidden>Open saved proposal in Journal</a>
+      </div>
+      <p class="help">Review and save do not place orders.</p>
+    </section>
+  </main>
+  <noscript><p class="banner error">This page needs JavaScript to review paper trades.</p></noscript>
+</body>
+</html>
