@@ -213,16 +213,22 @@ class HistoricalStore:
 
     def bars(self, exchange: str, ticker: str, start: datetime, end: datetime) -> Iterator[dict]:
         """Stream canonical bars for a series in the half-open time range [start, end)."""
-        if start.utcoffset() is None or end.utcoffset() is None:
-            raise ValueError("bar range requires time zones")
-        rows = self.db.execute("""
-            SELECT s.exchange, s.ticker, b.minute, b.ohlcv
-            FROM series AS s JOIN bars AS b ON b.series_id = s.id
-            WHERE s.exchange = ? AND s.ticker = ? AND b.minute >= ? AND b.minute < ?
-            ORDER BY b.minute
-        """, (exchange.upper(), ticker.upper(), start.timestamp() / 60, end.timestamp() / 60))
-        for row in rows:
-            bar = dict(row)
-            bar["timestamp"] = _moment(bar.pop("minute")).isoformat()
-            bar.update(zip(BAR_FIELDS, bar.pop("ohlcv").split(",")))
-            yield bar
+        return read_bars(self.db, exchange, ticker, start, end)
+
+
+def read_bars(
+    db: sqlite3.Connection, exchange: str, ticker: str, start: datetime, end: datetime,
+) -> Iterator[dict]:
+    if start.utcoffset() is None or end.utcoffset() is None:
+        raise ValueError("bar range requires time zones")
+    rows = db.execute("""
+        SELECT s.exchange, s.ticker, b.minute, b.ohlcv
+        FROM series AS s JOIN bars AS b ON b.series_id = s.id
+        WHERE s.exchange = ? AND s.ticker = ? AND b.minute >= ? AND b.minute < ?
+        ORDER BY b.minute
+    """, (exchange.upper(), ticker.upper(), start.timestamp() / 60, end.timestamp() / 60))
+    for row in rows:
+        bar = dict(row)
+        bar["timestamp"] = _moment(bar.pop("minute")).isoformat()
+        bar.update(zip(BAR_FIELDS, bar.pop("ohlcv").split(",")))
+        yield bar

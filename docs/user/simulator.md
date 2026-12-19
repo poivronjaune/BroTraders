@@ -75,3 +75,31 @@ its contiguous gaps; each range ends at the first minute outside the gap.
 
 The browser uses `GET /api/historical/catalog` and
 `GET /api/historical/quality?start=2026-09-01&end=2026-09-30`.
+
+## Replay a day through the API
+
+Run the backend with `--simulated`. Replay uses one shared session in the backend.
+Opening another day replaces it. Send the configured local web origin (for example,
+`Origin: http://localhost:8080`) with commands and WebSocket connections.
+
+| Operation | Request |
+|---|---|
+| Open a paused session | `POST /api/replay` with `{"exchange":"NASDAQ","ticker":"ABCB","day":"2026-09-15"}` |
+| Read the current session | `GET /api/replay` |
+| Play, pause, step, or restart | `POST /api/replay/{session_id}/control` with `{"action":"step"}` (or `"play"`, `"pause"`, `"restart"`) |
+| Change speed | Same control endpoint with `{"action":"speed","speed":60}`; allowed speeds are 0.5× to 600× |
+| Subscribe or reconnect | `ws://localhost:8000/api/replay/stream` |
+
+Replay starts paused at the scheduled open. `time` is simulated UTC time. Step
+advances one minute while paused, even if there is no bar. A bar timestamp labels
+the start of the minute; the bar becomes visible at its end. Playback ends at
+the scheduled close. Pausing or changing speed resets the wait for the next
+minute. Unsupported exchanges, holidays and sessions with no bars cannot open.
+
+Restart uses the same pinned bars, even if an import ran in the meantime, and
+returns a new `session_id`. The API rejects commands for a previous session.
+The stream sends snapshots with increasing `sequence` numbers and the current
+`session_id`, including all bars revealed so far. A reconnect receives a fresh
+snapshot; use it to replace the previous view. Slow clients can skip intermediate
+snapshots without losing bars. Before a session is open, stream snapshots have
+`data: null`.

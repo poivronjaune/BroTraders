@@ -45,6 +45,7 @@ from ..common.settings import (
     parse_settings,
 )
 from ..data.historical import DATABASE_NAME
+from ..data.replay import ReplayService
 from ..journal.models import (
     JournalNote, JournalOverview, NoteInput, PaperAccountId, Proposal, ProposalId, TradeJournal,
 )
@@ -56,6 +57,7 @@ from ..portfolio.store import PortfolioError, PortfolioStore
 from ..risk.instruments import listing_block_reason
 from ..risk.preview import TradePreview, TradePreviewRequest
 from .historical import historical_router
+from .replay import replay_router
 from .runtime import AccountRuntime
 from .security import LocalOnly
 
@@ -167,7 +169,12 @@ def create_app(
     async def lifespan(app: FastAPI):
         settings = load_settings(settings_path)
         if simulated:
-            yield
+            replay = ReplayService()
+            app.state.replay = replay
+            try:
+                yield
+            finally:
+                await replay.shutdown()
             return
         portfolio = (
             PortfolioService(PortfolioStore(portfolio_path), settings, clock)
@@ -205,7 +212,12 @@ def create_app(
                 409, "The settings file is invalid. Correct it first", error.problems
             ) from None
 
-    app.include_router(historical_router(lambda: current().data.historical_path / DATABASE_NAME))
+    def historical_path() -> Path:
+        return current().data.historical_path / DATABASE_NAME
+
+    app.include_router(historical_router(historical_path))
+    if simulated:
+        app.include_router(replay_router(lambda: app.state.replay, historical_path))
 
     def warnings_of(settings: Settings) -> list[Warn]:
         return [Warn(**asdict(warning)) for warning in check_warnings(settings)]

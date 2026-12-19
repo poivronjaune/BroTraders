@@ -114,6 +114,9 @@ Import, quality, and replay development can proceed offline.
   pacing so correctness checks do not need real-time sleeps.
 - **User documentation:** Document the replay API controls and time semantics in
   `docs/user/simulator.md` for use before the browser controls land.
+- **Verification:** Opened the imported NASDAQ `ABCB` session for September 15
+  in simulated mode. The API and WebSocket started paused at 09:30 ET, and five
+  one-minute steps revealed four completed bars and no fabricated gap bar.
 
 ### M3-T4 Browser replay and milestone acceptance
 
