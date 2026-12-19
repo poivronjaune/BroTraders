@@ -20,7 +20,7 @@ and the M3 simulator are outside this milestone.
 |---|---|
 | Entry | Whole shares, buy limit, DAY, regular hours only. A limit gives sizing a known worst entry price. No add-on to a symbol with an existing position or pending entry in M2. |
 | Exits | Fixed bracket: sell stop-market and sell limit target. Use GTC exits so a held position does not lose its stop at the close, subject to paper verification. Stops work only in eligible sessions and do not guarantee a fill price. |
-| Trailing stop | Pending. Implement the five tasks below with fixed brackets. Revisit trailing-stop planning once all five are implemented. |
+| Trailing stop | Tracked separately in [M2-T6](plan-M2-trailing-stop.md). |
 | Trade sizing | Suggest the maximum whole-share size allowed by current limits; allow a smaller size. Use loss to the stop plus estimated entry and stop-exit commissions for sizing. Report estimated net reward-to-risk after the applicable entry and exit costs. Label any fees excluded from the estimate; actual commissions come from IBKR. |
 | Journal | Group app trades by proposal; put unmatched TWS activity in a clearly labeled external-activity view. External activity still counts for account-wide risk. Allow a timestamped plain-text note on an app trade, including after it closes. |
 
@@ -199,8 +199,8 @@ The broker checks should also establish how to distinguish rejected, completed a
 unknown submissions after reconnect, and whether GTC exits stay in force across the
 session boundary. Update the plan or PRD if paper results require a scope decision.
 
-**M2-T5 closeout reminder:** Once all five M2 tasks are implemented, remind the user
-to plan trailing-stop orders as a follow-up.
+**M2-T5 closeout:** The trailing-stop follow-up is tracked in
+[M2-T6](plan-M2-trailing-stop.md).
 
 ## 6. Versions and merging
 

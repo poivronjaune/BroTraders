@@ -18,7 +18,7 @@ from ib_async import IB, AccountValue, Contract, StartupFetch
 from ..calendar import Clock, RealClock
 from ..common.settings import ConnectionSettings
 from . import account as convert
-from .brackets import fixed_bracket, unchanged_unfilled_entry
+from .brackets import paper_bracket, unchanged_unfilled_entry
 from .instruments import convert_price_increments, qualified_stocks, smart_market_rule
 from .interface import Broker, BrokerError, Listener, NotConnectedError, OrderError, OrderNotSentError
 from .models import (
@@ -377,7 +377,7 @@ class IbkrBroker(Broker):
     async def place_bracket(self, request: BracketRequest, *, account_id: str) -> list[Order]:
         self._require_paper_writer(account_id)
         try:
-            contract, legs = fixed_bracket(request, account_id, self._ib.client.getReqId)
+            contract, legs = paper_bracket(request, account_id, self._ib.client.getReqId)
         except (ValueError, ConnectionError) as error:
             raise OrderNotSentError(f"Could not stage the bracket: {error}") from error
         orders = []

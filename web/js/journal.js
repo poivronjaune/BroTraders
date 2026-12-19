@@ -2,7 +2,7 @@
   "use strict";
 
   const api = window.BroApi;
-  const { $, accountBlock, amount, banner, errorText, journalHref, label, list, node, table, time,
+  const { $, accountBlock, amount, banner, errorText, journalHref, label, list, node, renderReviewMetrics, table, time, trailLabel,
     watchAccount } = window.PaperPage;
   const PAGE_SIZE = 25;
   const REFRESH_MS = 3000;
@@ -115,28 +115,12 @@
 
   function renderDetail(data) {
     const { proposal } = data;
-    const { instrument, terms, estimate, warnings, risk } = proposal.approval?.review ?? proposal.review;
+    const review = proposal.approval?.review ?? proposal.review;
+    const { instrument, warnings } = review;
     $("trade-detail-title").textContent = `${instrument.symbol} · ${instrument.exchange} · ${instrument.broker_id}`;
     const status = `${stateLabel(proposal.state)} · Saved ${time(proposal.created_at)} · ${account}`;
     if ($("trade-detail-status").textContent !== status) $("trade-detail-status").textContent = status;
-    const metrics = [
-      ["Shares", terms.quantity],
-      ["Buy limit (DAY)", amount(terms.entry_price)],
-      ["Sell stop (GTC)", amount(terms.stop_price)],
-      ["Sell target (GTC)", amount(terms.target_price)],
-      ["Estimated entry commission", amount(estimate.entry_commission_usd)],
-      ["Estimated stop commission", amount(estimate.stop_commission_usd)],
-      ["Estimated target commission", amount(estimate.target_commission_usd)],
-      ["Estimated loss at stop", amount(estimate.loss_at_stop_usd)],
-      ["Estimated net reward", amount(estimate.net_reward_usd)],
-      ["Net reward/risk", `${Number(estimate.net_reward_to_risk).toFixed(2)} R`],
-      ["Available budget at review", amount(risk?.available_budget_usd)],
-    ];
-    $("proposal-values").replaceChildren(...metrics.map(([name, value]) => {
-      const box = node("div");
-      box.append(node("dt", name), node("dd", value));
-      return box;
-    }));
+    renderReviewMetrics("proposal-values", review);
     list("proposal-warnings", warnings);
     $("submission-message").textContent = proposal.submission_message ||
       (proposal.reservation_active ? "Entry capital is reserved while IBKR reconciliation is pending." : "");
@@ -144,10 +128,12 @@
     const orderRows = [...data.order_events].reverse().map((order) => {
       const leg = proposal.legs.find((item) => item.reference === order.reference ||
         (item.durable_order_id && item.durable_order_id === order.durable_order_id));
+      const trailing = order.order_type === "trailing_stop";
+      const price = amount(order.limit_price ?? order.stop_price, order.instrument.currency);
       return [
-        time(order.updated_at), label(leg?.role || order.order_type), label(order.status), order.quantity,
+        time(order.updated_at), trailing ? "trailing stop" : label(leg?.role || order.order_type), label(order.status), order.quantity,
         order.filled_quantity_known ? order.filled_quantity : "Not reported",
-        amount(order.limit_price ?? order.stop_price, order.instrument.currency),
+        trailing ? `${price} · trail ${trailLabel(order)}` : price,
         [order.durable_order_id || order.broker_order_id, order.message].filter(Boolean).join(" · "),
       ];
     });

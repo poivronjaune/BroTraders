@@ -8,7 +8,8 @@ add notes, see [Trade journal and notes](journal.md).
 1. Start the [backend and web client](start.md), sign in to IBKR paper, and
    confirm **Account** shows a current paper snapshot.
 2. Open **Trade**. Enter the exact symbol, choose the intended US listing by
-   exchange and contract ID, and enter the entry, stop and target prices.
+   exchange and contract ID, and enter the entry price and exit settings.
+   Keep the fixed stop and target, or choose [Trailing stop](#use-a-trailing-stop).
    Leave **Shares** blank for the suggested size, or enter your own whole-share
    quantity.
 3. Select **Review trade**. Fix any blocking errors and check the prices, size,
@@ -26,6 +27,30 @@ trading date. If the account goes stale, reconnect from **Account** and wait
 for a current snapshot. The backend still rechecks the account at approval.
 
 The remaining sections show the same operations through the API for testing.
+
+## Use a trailing stop
+
+On **Trade**, select **Trailing stop, no profit target**. Enter an initial sell
+trigger and then choose a **USD amount** or **Percentage**. For example, with a
+buy limit of `100.00` USD, enter an initial trigger of `98.00` and either a
+`2.00` USD trail or a `2`% trail. The two settings are alternatives: a percent
+trail changes its dollar distance as the price changes.
+
+The initial trigger must be at least the selected trail distance below the
+entry limit. Review uses the loss from the entry limit to the initial trigger,
+plus estimated entry and stop commissions. There is no profit target or
+target-based reward-to-risk estimate. A stop-market order can fill below its
+trigger if the price gaps.
+
+In the API preview and proposal requests, keep `entry_price` and `stop_price`,
+set `"exit_type": "trailing"`, provide `"trail_amount": "2.00"` or
+`"trail_percent": "2"`, and omit `target_price`. The saved proposal and
+journal show the exact trail selected. Approval uses the same paper verification
+flag as a fixed bracket.
+
+IBKR holds and moves the sell trail; Bro Traders does not move it locally.
+The [trailing paper checklist](../plan-M2-trailing-stop.md#acceptance) covers
+both forms, including how IBKR handles partial fills and disconnects.
 
 ## Find an instrument
 
@@ -135,8 +160,9 @@ and save a new proposal. Approving a proposal again returns the original
 claim and does not submit another bracket. The response is a receipt, not
 confirmation of a fill; look in TWS and the journal for broker updates.
 
-The bracket is a buy limit (DAY) with a sell stop-market and sell limit target
-(both GTC). Only the final linked leg transmits the bracket. If the broker
+The fixed bracket is a buy limit (DAY) with a sell stop-market and sell limit
+target (both GTC). A trailing entry links the same buy limit to a GTC sell
+trailing stop-market without a target. Only the final linked leg transmits the group. If the broker
 does not confirm submission, see `submission_message` and the journal
 reservation. Check TWS for all three legs, including any untransmitted legs.
 Do not assume an absent order was cancelled or approve a replacement while
@@ -145,7 +171,7 @@ the first submission is unresolved.
 Check stop quantity after each partial fill and after cancelling any unfilled
 remainder in TWS. The backend alerts on missing or mismatched protection; it
 does not automatically replace or resize a stop. Whether IBKR keeps the
-children active after partial fills, cancellation or reconnect must be
+attached exits active after partial fills, cancellation or reconnect must be
 verified in paper testing before general use.
 
 When a daily loss lockout is recorded, the enabled paper order path asks IBKR

@@ -6,7 +6,8 @@ The rest of the platform talks to a broker only through this interface. The IBKR
 implementation (`src/brotools/broker/ibkr.py`) connects and reads account data (M1),
 qualifies instruments (M2-T1), and looks up price increments (M2-T2).
 M2-T4 adds fixed paper bracket submission and targeted cancellation for
-supervised verification. M3 will add the simulated implementation.
+supervised verification. M2-T6 adds attached trailing stops. M3 will add the
+simulated implementation.
 
 ## Operations
 
@@ -20,7 +21,7 @@ supervised verification. M3 will add the simulated implementation.
 | `executions` | Recent fills and their commissions |
 | `find_instruments` | Qualified stocks and ETFs matching an exact symbol, with separate results for distinct contracts |
 | `price_increments` | Price bands for the qualified contract and its intended SMART route |
-| `place_bracket` | Entry and both fixed-bracket exits, tied to the reviewed paper account |
+| `place_bracket` | Entry with fixed exits or one trailing stop, tied to the reviewed paper account |
 | `cancel_order` | Ask the broker to cancel a verified unfilled entry |
 | `place_order`, `modify_order` | Interface operations that are disabled in the M2 IBKR adapter |
 | `subscribe` | Events: connection, order, fill, commission |

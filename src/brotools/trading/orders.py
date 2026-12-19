@@ -23,13 +23,14 @@ def approved_bracket(proposal: Proposal) -> BracketRequest:
             limit_price=terms.entry_price, time_in_force=TimeInForce.DAY,
         ),
         stop_loss=OrderRequest(
-            **shared, reference=refs[LegRole.STOP], side=Side.SELL, order_type=OrderType.STOP,
+            **shared, reference=refs[LegRole.STOP], side=Side.SELL, order_type=OrderType(terms.stop_type),
             stop_price=terms.stop_price, time_in_force=TimeInForce.GTC,
+            trail_amount=terms.trail_amount, trail_percent=terms.trail_percent,
         ),
         take_profit=OrderRequest(
             **shared, reference=refs[LegRole.TARGET], side=Side.SELL, order_type=OrderType.LIMIT,
             limit_price=terms.target_price, time_in_force=TimeInForce.GTC,
-        ),
+        ) if terms.target_price is not None else None,
     )
 
 

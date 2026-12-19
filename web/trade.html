@@ -29,7 +29,7 @@
   </header>
   <main class="account-page workflow">
     <h2 class="page-title">Paper trade</h2>
-    <p class="intro">Look up a US listing, review a long bracket, then save a proposal to approve in the Journal.</p>
+    <p class="intro">Look up a US listing, review a protected long trade, then save it to approve in the Journal.</p>
     <p class="help" id="paper-session"></p>
     <p class="banner stale" role="status" id="paper-stale">Waiting for live account data.</p>
     <section class="warnings" id="paper-warnings" aria-labelledby="paper-warnings-title" hidden>
@@ -53,14 +53,27 @@
         </div>
       </section>
       <section class="card" aria-labelledby="order-title">
-        <h3 id="order-title">2. Enter a long bracket</h3>
+        <h3 id="order-title">2. Enter a long trade</h3>
         <form class="workflow-form" id="trade-form">
           <label for="entry">Entry limit price (USD)</label>
           <input type="text" id="entry" class="number" inputmode="decimal" required>
-          <label for="stop">Stop trigger (USD)</label>
+          <label for="exit-type">Exit template</label>
+          <select id="exit-type">
+            <option value="fixed">Fixed stop and profit target</option>
+            <option value="trailing">Trailing stop, no profit target</option>
+          </select>
+          <label for="stop" id="stop-label">Stop trigger (USD)</label>
           <input type="text" id="stop" class="number" inputmode="decimal" required>
-          <label for="target">Profit target (USD)</label>
+          <label for="target" id="target-label">Profit target (USD)</label>
           <input type="text" id="target" class="number" inputmode="decimal" required>
+          <label for="trail-unit" id="trail-unit-label" hidden>Trail unit</label>
+          <select id="trail-unit" hidden disabled>
+            <option value="amount">USD amount</option>
+            <option value="percent">Percentage</option>
+          </select>
+          <label for="trail-value" id="trail-value-label" hidden>Trail amount (USD)</label>
+          <input type="text" id="trail-value" class="number" inputmode="decimal" hidden disabled>
+          <p class="help" id="trail-help" hidden>The initial trigger must be at least one configured trail below the buy limit.</p>
           <label for="shares">Shares (optional)</label>
           <input type="number" id="shares" class="number" min="1" step="1" max="2147483647"
                  placeholder="Suggest size" aria-describedby="shares-help">

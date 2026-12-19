@@ -223,9 +223,12 @@ class JournalStore:
                 " WHERE proposal_id = ?",
                 (approval.model_dump_json(), proposal_id),
             )
+            roles = (LegRole.ENTRY, LegRole.STOP)
+            if review.terms.target_price is not None:
+                roles += (LegRole.TARGET,)
             self.db.executemany(
                 "INSERT INTO trade_legs (reference, proposal_id, account_id, role) VALUES (?, ?, ?, ?)",
-                [(uuid4().hex, proposal_id, account_id, role.value) for role in LegRole],
+                [(uuid4().hex, proposal_id, account_id, role.value) for role in roles],
             )
             self._advance_revision(account_id)
             claimed = self.proposal(account_id, proposal_id)
@@ -439,30 +442,49 @@ class JournalStore:
         # IBKR may report execution times only to the second.
         after = approval.claimed_at.replace(microsecond=0) - timedelta(microseconds=1)
         filled = Decimal(0)
+        stopped = Decimal(0)
         for fill in self.portfolio.list_executions(after, account_id=proposal.account_id):
             leg = self._bind_leg(proposal.account_id, fill)
-            if leg and leg["reference"] == entry.reference:
-                filled += fill.quantity
-        # A sole working entry is not enough: the browser must be able to see
-        # both exit legs before the reservation is handed off to open orders.
+            if leg and leg["proposal_id"] == proposal.proposal_id:
+                if leg["reference"] == entry.reference:
+                    filled += fill.quantity
+                elif leg["role"] == LegRole.STOP:
+                    stopped += fill.quantity
+        # Require all approved protection before handing a working entry off to open orders.
         parent = seen.get(LegRole.ENTRY)
         stop = seen.get(LegRole.STOP)
         target = seen.get(LegRole.TARGET)
+        terms = approval.review.terms
+        stop_confirmed = (
+            stop is not None and stop.order_type is OrderType(terms.stop_type) and not stop.status.is_done
+            and stop.status is not OrderStatus.PENDING_CANCEL
+            and stop.trail_amount == terms.trail_amount and stop.trail_percent == terms.trail_percent
+        )
+        remaining = filled - stopped
+        trailing_covered = (
+            remaining == 0 or stop_confirmed and stop.status is OrderStatus.WORKING
+            and stop.stop_price is not None and stop.filled_quantity_known
+            and stop.quantity - stop.filled_quantity == remaining
+        )
+        target_confirmed = terms.target_price is None or (
+            parent is not None and target is not None and target.order_type is OrderType.LIMIT
+            and not target.status.is_done and target.parent_id == parent.broker_order_id
+        )
         bracket_working = (
             parent is not None and parent.status in (OrderStatus.WORKING, OrderStatus.PENDING_CANCEL)
             and parent.order_type is OrderType.LIMIT
-            and stop is not None and stop.order_type is OrderType.STOP and not stop.status.is_done
-            and target is not None and target.order_type is OrderType.LIMIT and not target.status.is_done
-            and stop.parent_id == target.parent_id == parent.broker_order_id
+            and stop_confirmed
+            and stop.parent_id == parent.broker_order_id and target_confirmed
             and filled >= parent.filled_quantity
             and (not filled or stop.status is OrderStatus.WORKING)
+            and (terms.stop_type != "trailing_stop" or parent.filled_quantity_known)
         )
         terminal = next((
             order for order in reversed(self.order_events(proposal.account_id))
             if order.status.is_done and (leg := self._match_leg(proposal.account_id, order))
             and leg["reference"] == entry.reference
         ), None)
-        quantity = approval.review.terms.quantity
+        quantity = terms.quantity
         terminal_accounted = parent is None and terminal is not None and (
             terminal.filled_quantity_known or terminal.status in (OrderStatus.FILLED, OrderStatus.REJECTED)
         ) and filled >= (
@@ -470,6 +492,8 @@ class JournalStore:
             else terminal.filled_quantity
         )
         confirmed = bracket_working or filled >= quantity or terminal_accounted
+        if terms.stop_type == "trailing_stop":
+            confirmed = confirmed and trailing_covered
         state = ProposalState.RECONCILED if confirmed else ProposalState.UNCERTAIN
         if proposal.state is not state:
             self.db.execute(

@@ -81,6 +81,9 @@ prefer:
 - [ ] Try a bad tick size or a size over the risk limit. The preview explains the
       block and does not let you save it. Editing an already reviewed field
       invalidates that review.
+- [ ] In **Trade**, select **Trailing stop** and preview both USD and percentage
+      trails. Check that the review and Journal show the initial stop and trail,
+      without a target or target-based reward estimate.
 - [ ] Save a valid proposal and open its Journal link in two tabs. Verify the
       proposal and its exact terms are visible in both; no order is sent by saving.
 - [ ] With verification disabled, disconnected data, or a daily lockout, the

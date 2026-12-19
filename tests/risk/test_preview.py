@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
 
 import pytest
+from pydantic import ValidationError
 
 from brotools.broker import (
     AccountSummary, AccountType, ConnectionState, ConnectionStatus, CurrencyBalance,
@@ -86,6 +87,48 @@ def test_default_sizing_and_costs_use_the_same_reviewed_quantity(preview):
     assert result.estimate.loss_at_stop_usd == D(42)
     assert result.estimate.net_reward_usd == D(78)
     assert result.estimate.net_reward_to_risk == D(78) / D(42)
+
+
+@pytest.mark.parametrize("trail", [{"trail_amount": "2"}, {"trail_percent": "4"}])
+def test_trailing_sizes_from_initial_stop_without_a_target(preview, trail):
+    trade = TradePreviewRequest.model_validate({
+        **TRADE.model_dump(), "exit_type": "trailing", "target_price": None, "stop_price": "48", **trail,
+    })
+    result = preview(trade=trade)
+    assert result.maximum_quantity == 24
+    assert result.terms.stop_type == "trailing_stop"
+    assert result.terms.target_price is result.terms.target_type is None
+    for key, value in trail.items():
+        assert getattr(result.terms, key) == D(value)
+    assert result.estimate.loss_at_stop_usd == D(50)
+    assert result.estimate.target_commission_usd is result.estimate.net_reward_usd is None
+    assert result.estimate.net_reward_to_risk is None
+
+
+@pytest.mark.parametrize("change", [
+    {"trail_amount": None},
+    {"trail_percent": "1"},
+    {"trail_amount": "0"},
+    {"exit_type": "fixed", "target_price": "52"},
+    {"target_price": "52"},
+    {"trail_amount": None, "trail_percent": "100"},
+])
+def test_mixed_or_invalid_trailing_inputs_are_rejected(change):
+    with pytest.raises(ValidationError):
+        TradePreviewRequest.model_validate({
+            **TRADE.model_dump(), "exit_type": "trailing", "target_price": None,
+            "trail_amount": "1", **change,
+        })
+
+
+def test_trail_offset_and_initial_stop_are_checked_against_price_rules(preview):
+    trade = TradePreviewRequest.model_validate({
+        **TRADE.model_dump(), "exit_type": "trailing", "target_price": None, "trail_amount": "1.015",
+    })
+    result = preview(trade=trade)
+    assert any("at least one configured trail" in reason for reason in result.block_reasons)
+    assert any("Trail amount must follow" in reason for reason in result.block_reasons)
+    assert result.terms is None
 
 
 def test_per_trade_risk_includes_stop_and_entry_costs_at_the_limit(preview):

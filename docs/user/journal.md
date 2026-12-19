@@ -11,7 +11,8 @@ is an explicit next action.
   automatically; while IBKR is disconnected, enter the paper account ID and
   select **Open journal**. The backend must still be running to read stored history.
 - Select a trade to see the reviewed terms, approval state, broker order events,
-  fills, commissions, and notes. An unapproved proposal shows an explicit
+  fills, commissions, and notes. Trailing-stop events show the trail and the
+  trigger last reported by IBKR. An unapproved proposal shows an explicit
   approval panel. If the backend reports an unconfirmed submission, review the
   message and the TWS order list before taking further action.
 - Under **Notes**, enter plain text and select **Save note**. Keep the trade URL

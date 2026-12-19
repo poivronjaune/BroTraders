@@ -4,6 +4,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
+from json import dumps
 from sqlite3 import connect
 from threading import Barrier
 from types import SimpleNamespace
@@ -27,7 +28,7 @@ from brotools.portfolio.service import PortfolioService
 from brotools.portfolio.store import SCHEMA, PortfolioStore
 from brotools.risk.preview import BracketTerms, TradeEstimate, TradePreview, TradePreviewRequest
 from brotools.trading.reconciliation import observe_daily_loss
-from brotools.trading.orders import enforce_daily_loss, submit_claim
+from brotools.trading.orders import approved_bracket, enforce_daily_loss, submit_claim
 
 NOW = datetime(2026, 12, 18, 15, 0, 0, 500_000, tzinfo=UTC)
 ACCOUNT = "DU1"
@@ -89,6 +90,22 @@ def test_duplicate_claim_returns_same_refs_snapshot_and_reservation(store):
     assert first.proposal == second.proposal
     assert len({leg.reference for leg in first.proposal.legs}) == 3
     assert first.proposal.approval.reserved_entry_capital_usd == D(501)
+
+
+def test_pre_trailing_proposal_can_still_be_approved_as_a_fixed_bracket(store):
+    proposal = store.save_proposal(ACCOUNT, REVIEW, RISK)
+    prior = REVIEW.model_dump(mode="json")
+    for fields in (prior["request"], prior["terms"]):
+        for key in ("exit_type", "trail_amount", "trail_percent"):
+            fields.pop(key, None)
+    with store.write():
+        store.db.execute(
+            "UPDATE trade_proposals SET review = ? WHERE proposal_id = ?",
+            (dumps(prior), proposal.proposal_id),
+        )
+    approved = claim(store, proposal.proposal_id).proposal
+    assert len(approved.legs) == 3
+    assert approved_bracket(approved).take_profit.limit_price == D(52)
 
 
 @pytest.mark.parametrize("same_proposal", [True, False])
@@ -230,6 +247,40 @@ def test_restart_absence_keeps_reservation_and_matching_open_bracket_reconciles(
         restarted.reconcile_snapshot(ACCOUNT, orders, (), NOW + timedelta(seconds=3))
         assert restarted.reservation(ACCOUNT) is None
         assert restarted.proposal(ACCOUNT, proposal.proposal_id).state is ProposalState.RECONCILED
+
+
+def test_trailing_claim_has_two_refs_and_waits_for_linked_stop_after_partial_fill(store):
+    request = TradePreviewRequest.model_validate({
+        **REVIEW.request.model_dump(), "target_price": None, "exit_type": "trailing", "trail_percent": "2",
+    })
+    review = REVIEW.model_copy(update={
+        "request": request,
+        "terms": REVIEW.terms.model_copy(update={
+            "target_price": None, "target_type": None, "stop_type": "trailing_stop", "trail_percent": D(2),
+        }),
+        "estimate": REVIEW.estimate.model_copy(update={
+            "target_commission_usd": None, "net_reward_usd": None, "net_reward_to_risk": None,
+        }),
+    })
+    proposal = store.save_proposal(ACCOUNT, review, RISK)
+    approved = store.claim(ACCOUNT, proposal.proposal_id, review, RISK, 0).proposal
+    assert [leg.role for leg in approved.legs] == [LegRole.ENTRY, LegRole.STOP]
+    assert approved_bracket(approved).take_profit is None
+    assert approved_bracket(approved).stop_loss.trail_percent == D(2)
+    entry = bracket_order(approved, filled_quantity=D(4))
+    stop = bracket_order(
+        approved, LegRole.STOP, order_type=OrderType.TRAILING_STOP,
+        status=OrderStatus.INACTIVE, stop_price=D(49), trail_percent=D(2),
+    )
+    store.portfolio.record_execution(fill("partial-trailing", quantity=D(4), reference=entry.reference), ACCOUNT)
+    store.reconcile_snapshot(ACCOUNT, [entry, stop], (), NOW + timedelta(seconds=1))
+    assert store.reservation(ACCOUNT).state is ProposalState.UNCERTAIN
+    working_stop = stop.model_copy(update={"status": OrderStatus.WORKING, "quantity": D(4), "stop_price": D("49.75")})
+    with PortfolioStore(store.portfolio.path) as portfolio:
+        restarted = JournalStore(portfolio)
+        restarted.reconcile_snapshot(ACCOUNT, [entry, working_stop], (), NOW + timedelta(seconds=2))
+        assert restarted.reservation(ACCOUNT) is None
+        assert trade_details(restarted, ACCOUNT, proposal.proposal_id).order_events[-1].stop_price == D("49.75")
 
 
 def test_events_link_on_durable_id_commissions_use_one_ledger_and_corrections_replace(store):

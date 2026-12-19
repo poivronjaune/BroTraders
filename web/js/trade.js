@@ -2,7 +2,7 @@
   "use strict";
 
   const api = window.BroApi;
-  const { $, accountBlock, amount, banner, errorText, journalHref, list, node, watchAccount } = window.PaperPage;
+  const { $, accountBlock, banner, errorText, journalHref, list, node, renderReviewMetrics, watchAccount } = window.PaperPage;
   let context;
   let matches = [];
   let reviewed = null;
@@ -52,34 +52,17 @@
 
   function renderReview(review) {
     const contract = review.instrument;
-    const { request, estimate, risk, terms } = review;
+    const { request, estimate } = review;
     $("review-contract").textContent = contract ?
       `${contract.symbol} · ${contract.exchange} · ${contract.broker_id} · ${review.account_id || "Paper"}` :
       `${request.symbol} · ${request.broker_id}`;
-    const metrics = [
-      ["Buy limit (DAY)", amount(request.entry_price)],
-      ["Sell stop (GTC)", amount(request.stop_price)],
-      ["Sell target (GTC)", amount(request.target_price)],
-      ["Reviewed shares", terms?.quantity ?? estimate?.quantity ?? request.quantity],
-      ["Maximum shares", review.maximum_quantity],
-      ["Entry value", amount(estimate?.entry_value_usd)],
-      ["Estimated entry commission", amount(estimate?.entry_commission_usd)],
-      ["Estimated stop commission", amount(estimate?.stop_commission_usd)],
-      ["Estimated target commission", amount(estimate?.target_commission_usd)],
-      ["Estimated loss at stop", amount(estimate?.loss_at_stop_usd)],
-      ["Estimated net reward", amount(estimate?.net_reward_usd)],
-      ["Net reward/risk", estimate ? `${Number(estimate.net_reward_to_risk).toFixed(2)} R` : null],
-      ["Available virtual budget", amount(risk?.available_budget_usd)],
-    ];
-    $("review-values").replaceChildren(...metrics.map(([name, value]) => {
-      const box = node("div");
-      box.append(node("dt", name), node("dd", value ?? "—"));
-      return box;
-    }));
+    renderReviewMetrics("review-values", review);
     list("review-blocks", review.block_reasons);
     list("review-warnings", review.warnings);
+    const exitDetail = request.exit_type === "trailing" ? "No fixed target or target-based reward estimate." :
+      "Stop and target costs are alternatives.";
     $("review-detail").textContent = estimate ?
-      `${estimate.commission_plan} plan. Stop and target costs are alternatives. Excludes ${estimate.excludes.join(", ")}.` :
+      `${estimate.commission_plan} plan. ${exitDetail} Excludes ${estimate.excludes.join(", ")}.` :
       "No eligible order terms were produced.";
     $("trade-review").hidden = false;
     $("review-title").focus();
@@ -87,7 +70,25 @@
 
   $("symbol").addEventListener("input", clearListings);
   $("listing").addEventListener("change", clearReview);
-  for (const id of ["entry", "stop", "target", "shares"]) $(id).addEventListener("input", clearReview);
+  for (const id of ["entry", "stop", "target", "shares", "trail-value"]) $(id).addEventListener("input", clearReview);
+
+  function updateExitFields() {
+    const trailing = $("exit-type").value === "trailing";
+    $("stop-label").textContent = trailing ? "Initial stop trigger (USD)" : "Stop trigger (USD)";
+    $("target-label").hidden = $("target").hidden = $("target").disabled = trailing;
+    $("target").required = !trailing;
+    for (const id of ["trail-unit-label", "trail-unit", "trail-value-label", "trail-value", "trail-help"]) {
+      $(id).hidden = !trailing;
+    }
+    $("trail-unit").disabled = $("trail-value").disabled = !trailing;
+    $("trail-value").required = trailing;
+    $("trail-value-label").textContent = $("trail-unit").value === "percent" ? "Trail percentage (%)" : "Trail amount (USD)";
+    clearReview();
+  }
+
+  $("exit-type").addEventListener("change", updateExitFields);
+  $("trail-unit").addEventListener("change", updateExitFields);
+  updateExitFields();
 
   $("lookup-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -122,8 +123,14 @@
       broker_id: match.instrument.broker_id,
       entry_price: $("entry").value.trim(),
       stop_price: $("stop").value.trim(),
-      target_price: $("target").value.trim(),
     };
+    if ($("exit-type").value === "trailing") {
+      request.exit_type = "trailing";
+      const field = $("trail-unit").value === "percent" ? "trail_percent" : "trail_amount";
+      request[field] = $("trail-value").value.trim();
+    } else {
+      request.target_price = $("target").value.trim();
+    }
     if ($("shares").value) request.quantity = Number($("shares").value);
     clearReview();
     const before = revision;

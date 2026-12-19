@@ -69,7 +69,9 @@ function mock() {
       return {
         account_id: paper, instrument, request, maximum_quantity: 10,
         block_reasons: blocked ? ["Invalid price increment"] : [], warnings: [],
-        terms: blocked ? null : { ...request, quantity: 10 },
+        terms: blocked ? null : {
+          ...request, quantity: 10, stop_type: request.exit_type === "trailing" ? "trailing_stop" : "stop",
+        },
         estimate: blocked ? null : { commission_plan: "fixed", excludes: [], net_reward_to_risk: "1.5" },
       };
     },
@@ -179,7 +181,41 @@ async function testRequests() {
   ]);
 }
 
+async function testTrailingForm() {
+  const { api } = mock();
+  const preview = api.preview;
+  const requests = [];
+  api.preview = async (request) => { requests.push(request); return preview(request); };
+  const trade = browser("trade", "", api);
+  await tick();
+  trade.element("symbol").value = "SHOP";
+  await trade.send("lookup-form", "submit");
+  trade.element("listing").value = "101";
+  trade.send("listing", "change");
+  trade.element("entry").value = "50.00";
+  trade.element("stop").value = "49";
+  trade.element("target").value = "52";
+  trade.element("exit-type").value = "trailing";
+  trade.send("exit-type", "change");
+  assert.ok(trade.element("target").disabled);
+  trade.element("trail-value").value = "1.00";
+  await trade.send("trade-form", "submit");
+  trade.element("trail-unit").value = "percent";
+  trade.send("trail-unit", "change");
+  assert.ok(trade.element("trade-review").hidden);
+  trade.element("trail-value").value = "2";
+  await trade.send("trade-form", "submit");
+  assert.equal(requests[0].trail_amount, "1.00");
+  assert.equal(requests[1].trail_percent, "2");
+  assert.ok(requests.every((request) => !("target_price" in request)));
+  assert.ok(!("trail_amount" in requests[1]) && !("trail_percent" in requests[0]));
+  const values = trade.element("review-values").children;
+  assert.ok(values.some((row) => row.children[0].textContent === "Trail distance" && row.children[1].textContent === "2%"));
+  assert.ok(!values.some((row) => row.children[0].textContent === "Net reward/risk"));
+}
+
 (async () => {
   await testRequests();
   await testFlow();
+  await testTrailingForm();
 })().catch((error) => { console.error(error); process.exitCode = 1; });

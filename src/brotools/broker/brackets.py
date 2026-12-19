@@ -1,4 +1,4 @@
-"""IBKR wire mapping for the fixed M2 paper bracket."""
+"""IBKR wire mapping for a fixed bracket or attached trailing stop."""
 
 from collections.abc import Callable
 
@@ -8,17 +8,23 @@ from .interface import OrderNotSentError
 from .models import BracketRequest, Order, OrderStatus, OrderType, Side, TimeInForce
 
 
-def fixed_bracket(
+def paper_bracket(
     request: BracketRequest, account_id: str, next_id: Callable[[], int],
 ) -> tuple[Contract, tuple[IbOrder, ...]]:
     entry, stop, target = request.entry, request.stop_loss, request.take_profit
     instrument = entry.instrument
+    trailing = stop.order_type is OrderType.TRAILING_STOP
+    supported_exit = (
+        trailing and target is None and stop.stop_price is not None
+        or stop.order_type is OrderType.STOP and target is not None
+    )
+    legs = (entry, target, stop) if target is not None else (entry, stop)
     if (
         entry.side is not Side.BUY or entry.order_type is not OrderType.LIMIT
         or entry.time_in_force is not TimeInForce.DAY
-        or stop.order_type is not OrderType.STOP or target is None
-        or stop.time_in_force is not TimeInForce.GTC or target.time_in_force is not TimeInForce.GTC
-        or any(leg.outside_regular_hours for leg in (entry, stop, target))
+        or not supported_exit
+        or any(leg.time_in_force is not TimeInForce.GTC for leg in legs[1:])
+        or any(leg.outside_regular_hours for leg in legs)
         or not instrument.exchange or instrument.currency != "USD"
         or not (instrument.broker_id or "").isascii() or not instrument.broker_id.isdecimal()
     ):
@@ -31,17 +37,24 @@ def fixed_bracket(
     orders = []
     parent = next_id()
     # Only the last attached order transmits. TWS then releases the entire bracket.
-    for leg, order_type in ((entry, "LMT"), (target, "LMT"), (stop, "STP")):
+    types = {OrderType.LIMIT: "LMT", OrderType.STOP: "STP", OrderType.TRAILING_STOP: "TRAIL"}
+    for leg in legs:
         is_parent = leg is entry
         order = IbOrder(
             orderId=parent if is_parent else next_id(), account=account_id,
-            action=leg.side.value.upper(), totalQuantity=leg.quantity, orderType=order_type,
+            action=leg.side.value.upper(), totalQuantity=leg.quantity, orderType=types[leg.order_type],
             orderRef=leg.reference, tif=leg.time_in_force.value.upper(), outsideRth=False,
             parentId=0 if is_parent else parent, transmit=leg is stop,
         )
         if leg.limit_price is not None:
             order.lmtPrice = float(leg.limit_price)
-        if leg.stop_price is not None:
+        if leg.order_type is OrderType.TRAILING_STOP:
+            order.trailStopPrice = leg.stop_price
+            if leg.trail_amount is not None:
+                order.auxPrice = leg.trail_amount
+            else:
+                order.trailingPercent = leg.trail_percent
+        elif leg.stop_price is not None:
             order.auxPrice = float(leg.stop_price)
         orders.append(order)
     return contract, tuple(orders)

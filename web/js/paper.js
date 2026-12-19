@@ -20,6 +20,40 @@
     $(id).replaceChildren(...values.map((value) => node("li", value)));
   }
 
+  function trailLabel(terms) {
+    if (terms.trail_percent != null) return `${terms.trail_percent}%`;
+    return amount(terms.trail_amount);
+  }
+
+  function renderReviewMetrics(id, review) {
+    const { request, terms, estimate, risk } = review;
+    const prices = terms || request;
+    const trailing = terms?.stop_type === "trailing_stop" || request.exit_type === "trailing";
+    const values = [
+      ["Buy limit (DAY)", amount(prices.entry_price)],
+      [trailing ? "Initial sell trailing stop (GTC)" : "Sell stop (GTC)", amount(prices.stop_price)],
+      ...(trailing ? [["Trail distance", trailLabel(prices)]] : [["Sell target (GTC)", amount(prices.target_price)]]),
+      ["Reviewed shares", terms?.quantity ?? estimate?.quantity ?? request.quantity],
+      ["Maximum shares at review", review.maximum_quantity],
+      ["Entry value", amount(estimate?.entry_value_usd)],
+      ["Estimated entry commission", amount(estimate?.entry_commission_usd)],
+      ["Estimated stop commission", amount(estimate?.stop_commission_usd)],
+      ["Estimated loss at stop", amount(estimate?.loss_at_stop_usd)],
+      ...(trailing ? [] : [
+        ["Estimated target commission", amount(estimate?.target_commission_usd)],
+        ["Estimated net reward", amount(estimate?.net_reward_usd)],
+        ["Net reward/risk", estimate?.net_reward_to_risk != null ?
+          `${Number(estimate.net_reward_to_risk).toFixed(2)} R` : null],
+      ]),
+      ["Available virtual budget", amount(risk?.available_budget_usd)],
+    ];
+    $(id).replaceChildren(...values.map(([name, value]) => {
+      const box = node("div");
+      box.append(node("dt", name), node("dd", value ?? "—"));
+      return box;
+    }));
+  }
+
   function banner(id, message, kind = "") {
     const element = $(id);
     if (element.textContent !== message) element.textContent = message;
@@ -170,5 +204,8 @@
     setInterval(poll, POLL_MS);
   }
 
-  window.PaperPage = { $, accountBlock, amount, banner, errorText, journalHref, label, list, node, table, time, watchAccount };
+  window.PaperPage = {
+    $, accountBlock, amount, banner, errorText, journalHref, label, list, node,
+    renderReviewMetrics, table, time, trailLabel, watchAccount,
+  };
 })();

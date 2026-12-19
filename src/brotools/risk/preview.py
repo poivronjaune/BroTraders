@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from ..broker import (
     INSTRUMENT_SYMBOL_PATTERN, AccountType, ConnectionState, Instrument, PriceIncrement,
@@ -19,6 +19,7 @@ from .instruments import CANADIAN_LISTING_EXCHANGES, listing_block_reason
 
 MAX_SHARES = 2_147_483_647
 PreviewPrice = Annotated[Decimal, Field(gt=0, max_digits=16, decimal_places=8)]
+PreviewPercent = Annotated[Decimal, Field(gt=0, lt=100, max_digits=10, decimal_places=8)]
 
 
 class TradePreviewRequest(BaseModel):
@@ -29,8 +30,20 @@ class TradePreviewRequest(BaseModel):
     side: Literal["buy"] = "buy"
     entry_price: PreviewPrice
     stop_price: PreviewPrice
-    target_price: PreviewPrice
+    target_price: PreviewPrice | None = None
     quantity: Annotated[int, Field(strict=True, gt=0, le=MAX_SHARES)] | None = None
+    exit_type: Literal["fixed", "trailing"] = "fixed"
+    trail_amount: PreviewPrice | None = None
+    trail_percent: PreviewPercent | None = None
+
+    @model_validator(mode="after")
+    def check_exit(self):
+        trails = (self.trail_amount is not None) + (self.trail_percent is not None)
+        if self.exit_type == "fixed" and (self.target_price is None or trails):
+            raise ValueError("A fixed bracket needs a profit target and no trail")
+        if self.exit_type == "trailing" and (self.target_price is not None or trails != 1):
+            raise ValueError("A trailing stop needs exactly one trail amount or percentage and no profit target")
+        return self
 
 
 class BracketTerms(BaseModel):
@@ -41,15 +54,17 @@ class BracketTerms(BaseModel):
     quantity: int
     entry_price: Decimal
     stop_price: Decimal
-    target_price: Decimal
+    target_price: Decimal | None = None
     entry_side: Literal["buy"] = "buy"
     entry_type: Literal["limit"] = "limit"
     entry_time_in_force: Literal["day"] = "day"
     exit_side: Literal["sell"] = "sell"
-    stop_type: Literal["stop"] = "stop"
-    target_type: Literal["limit"] = "limit"
+    stop_type: Literal["stop", "trailing_stop"] = "stop"
+    target_type: Literal["limit"] | None = "limit"
     exit_time_in_force: Literal["gtc"] = "gtc"
     outside_regular_hours: Literal[False] = False
+    trail_amount: Decimal | None = None
+    trail_percent: Decimal | None = None
 
 
 class TradeEstimate(BaseModel):
@@ -59,10 +74,10 @@ class TradeEstimate(BaseModel):
     entry_value_usd: Decimal
     entry_commission_usd: Decimal
     stop_commission_usd: Decimal
-    target_commission_usd: Decimal
+    target_commission_usd: Decimal | None = None
     loss_at_stop_usd: Decimal
-    net_reward_usd: Decimal
-    net_reward_to_risk: Decimal
+    net_reward_usd: Decimal | None = None
+    net_reward_to_risk: Decimal | None = None
     commission_plan: Literal["fixed", "tiered"]
     excludes: tuple[str, ...]
 
@@ -121,16 +136,19 @@ def _estimate(
 ) -> TradeEstimate:
     entry = estimate_us_commission(trade.entry_price, quantity, rates)
     stop = estimate_us_commission(trade.stop_price, quantity, rates)
-    target = estimate_us_commission(trade.target_price, quantity, rates)
     loss = (trade.entry_price - trade.stop_price) * quantity + entry + stop
-    reward = (trade.target_price - trade.entry_price) * quantity - entry - target
+    target = reward = None
+    if trade.target_price is not None:
+        target = estimate_us_commission(trade.target_price, quantity, rates)
+        reward = (trade.target_price - trade.entry_price) * quantity - entry - target
     excluded = ("Regulatory fees", "Slippage and price gaps")
     if plan == "tiered":
         excluded += ("Exchange and clearing fees",)
     return TradeEstimate(
         quantity=quantity, entry_value_usd=trade.entry_price * quantity,
         entry_commission_usd=entry, stop_commission_usd=stop, target_commission_usd=target,
-        loss_at_stop_usd=loss, net_reward_usd=reward, net_reward_to_risk=reward / loss,
+        loss_at_stop_usd=loss, net_reward_usd=reward,
+        net_reward_to_risk=reward / loss if reward is not None else None,
         commission_plan=plan, excludes=excluded,
     )
 
@@ -157,11 +175,23 @@ def _price_blocks(
     trade: TradePreviewRequest, increments: tuple[PriceIncrement, ...],
 ) -> list[str]:
     blocks = []
-    if not trade.stop_price < trade.entry_price < trade.target_price:
+    if trade.target_price is not None and not trade.stop_price < trade.entry_price < trade.target_price:
         blocks.append("For a long bracket, stop must be below entry and target above entry")
+    if trade.exit_type == "trailing":
+        distance = trade.trail_amount
+        if distance is None:
+            assert trade.trail_percent is not None
+            distance = trade.entry_price * trade.trail_percent / 100
+        if trade.entry_price - trade.stop_price < distance:
+            blocks.append("Initial stop must be at least one configured trail below the entry limit")
+        entry_band = next((band for band in reversed(increments) if trade.entry_price >= band.lower_edge), None)
+        if trade.trail_amount is not None and entry_band and trade.trail_amount % entry_band.increment:
+            blocks.append(f"Trail amount must follow the IBKR price increment of {entry_band.increment:f}")
     for name, price in (
         ("Entry", trade.entry_price), ("Stop", trade.stop_price), ("Target", trade.target_price),
     ):
+        if price is None:
+            continue
         band = next((band for band in reversed(increments) if price >= band.lower_edge), None)
         if band is None:
             blocks.append(f"{name} price has no verified IBKR price increment")
@@ -259,7 +289,7 @@ def assess_preview(
     if estimate is not None:
         gross_risk = (trade.entry_price - trade.stop_price) * quantity
         costs = estimate.entry_commission_usd + max(
-            estimate.stop_commission_usd, estimate.target_commission_usd,
+            estimate.stop_commission_usd, estimate.target_commission_usd or Decimal(0),
         )
         threshold = Decimal(str(settings.commissions.cost_warning_pct_of_risk))
         if costs * 100 > gross_risk * threshold:
@@ -270,6 +300,9 @@ def assess_preview(
         terms = BracketTerms(
             quantity=quantity, entry_price=trade.entry_price,
             stop_price=trade.stop_price, target_price=trade.target_price,
+            stop_type="trailing_stop" if trade.exit_type == "trailing" else "stop",
+            target_type="limit" if trade.target_price is not None else None,
+            trail_amount=trade.trail_amount, trail_percent=trade.trail_percent,
         )
     return TradePreview(
         as_of=session.as_of, request=trade, account_id=account.connection.account_id,
