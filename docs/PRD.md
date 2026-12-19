@@ -56,8 +56,8 @@ simulated data arrive with M3.
 
 | Module | Responsibility |
 |---|---|
-| `broker` | Broker interface, IBKR connection, orders, simulated broker (M3) |
-| `data` | Live feeds, historical import, local storage |
+| `broker` | Broker interface, IBKR connection, orders, simulated broker (after M3 replay) |
+| `data` | Live feeds, historical import, local storage, historical market-data replay |
 | `calendar` | Sessions, holidays, real and simulated clock |
 | `scanner` | Candidate sources, filters, saved scans |
 | `strategy` | Definitions, entry and exit building blocks |
@@ -65,7 +65,7 @@ simulated data arrive with M3.
 | `trading` | Approvals, order lifecycle, reconciliation |
 | `portfolio` | Account view, virtual budget, currency, commissions |
 | `journal` | Trade records, notes, performance |
-| `backtest` | Replay, slippage, reports |
+| `backtest` | Strategy backtesting, slippage, reports |
 | `api` | FastAPI REST and streams |
 | `web` | Separate client using only the API |
 
@@ -116,9 +116,10 @@ References: [Establishing an API connection](https://www.interactivebrokers.com/
 
 ### 6.1 Simulator (milestone M3)
 
-Built after paper trading works. It includes data import with duplicate management, error
-logging, data quality analysis, simulated time and replay of downloaded data. Design in
-`simulator.md`.
+Built after the paper-trading implementation. It includes data import with duplicate
+management, error logging, a data quality view, simulated time and replay of downloaded
+data. See the [M3 plan](plan-M3.md) for delivery and [simulator design](simulator.md)
+for the follow-up broker and order simulation.
 
 ## 7. Account view, portfolio and journal
 

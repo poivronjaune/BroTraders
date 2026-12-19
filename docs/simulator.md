@@ -1,7 +1,8 @@
 # Simulated broker: design and development plan
 
-Status: proposed, for review. Built in milestone M3, after paper trading on IBKR works
-(M0 to M2). See PRD sections 6, 12, 13 and 17.
+Status: proposed design. The [M3 plan](plan-M3.md) covers data import, quality,
+simulated time and replay. The trading simulator described here follows that
+foundation. See PRD sections 6, 12, 13 and 17.
 
 ## 1. Purpose
 
@@ -62,8 +63,9 @@ All are parameters. Defaults are pessimistic, for one-minute bars.
 - Source: the configured local folder or, if possible, the GitHub data repositories
   (PRD section 13.1). Original files are never changed.
 - Take the data date from the `Datetime` column, not the filename.
-- Duplicate management: identify rows by ticker and time. Identical copies are merged.
-  Proposed for copies that differ: keep the one from the latest file date, and log both.
+- Duplicate management: identify rows by source exchange group, ticker and time.
+  Identical copies are merged. For copies that differ, the M3 plan proposes keeping
+  the one from the latest collection date, with a stable tie-break, and logging both.
 - Error log, kept for analysis: file, ticker, time, problem and action taken. Problems include
   unreadable files, duplicates, conflicting copies, missing days, gaps and invalid values.
 - Quality view: coverage by day, ticker and exchange; missing days and minutes; duplicate and
@@ -75,14 +77,15 @@ All are parameters. Defaults are pessimistic, for one-minute bars.
 - A simulated clock drives replays of downloaded data, with speed, pause and step.
 - Replays work with the market closed and without TWS.
 
-## 8. Development steps within M3
+## 8. Development sequence
 
 | Step | Work | Done when |
 |---|---|---|
-| S1 | Data import, duplicate management, error log | A month imports, and importing again adds nothing |
-| S2 | Data quality analysis and view | Bad raw data is visible by day and ticker |
-| S3 | Simulated clock and replay | A downloaded day replays with pause, step and speed |
-| S4 | Account ledger, orders, fill engine, brackets, trailing stop, costs, failures | Order scenarios pass their tests |
+| M3-T1 | Data import, duplicate management, error log | A month imports, and reimport leaves bars and issue totals unchanged |
+| M3-T2 | Data quality analysis and view | Bad raw data is visible by day, ticker and exchange |
+| M3-T3 | Simulated clock and replay service | A downloaded day replays deterministically with pause, step and speed |
+| M3-T4 | Browser replay and offline startup | A user can inspect and replay a day with TWS and IB Gateway closed |
+| Follow-up | Account ledger, orders, fill engine, brackets, trailing stop, costs, failures | Order scenarios pass their tests |
 
 Each step has its own branch. Scripted price paths are used in tests of the fill rules.
 
