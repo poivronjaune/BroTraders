@@ -60,6 +60,9 @@
     base,
     ApiError,
     status: () => request("GET", "/api/status"),
+    historicalCatalog: () => request("GET", "/api/historical/catalog"),
+    historicalQuality: (filters) =>
+      request("GET", "/api/historical/quality" + "?" + new URLSearchParams(filters)),
     settings: () => request("GET", "/api/settings"),
     // Only the settings to change, as nested sections: {"risk": {"risk_per_trade_pct": 0.5}}
     update: (changes) => request("PATCH", "/api/settings", changes),

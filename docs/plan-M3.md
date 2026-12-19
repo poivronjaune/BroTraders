@@ -87,6 +87,9 @@ Import, quality, and replay development can proceed offline.
   boundaries; unknown calendar; filtered totals.
 - **User documentation:** Explain coverage denominators and unknown coverage
   in `docs/user/simulator.md`.
+- **Verification:** Queried all five exchange groups for September. In Chrome,
+  filtering to NASDAQ `ABCB` on September 15 showed 235 of 390 expected minutes
+  and expanded 84 gaps.
 
 ### M3-T3 Simulated clock and replay service
 

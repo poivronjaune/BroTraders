@@ -30,6 +30,7 @@ from ..broker import (
     Instrument,
     NotConnectedError,
 )
+from ..broker.models import AccountType
 from ..calendar import Clock, RealClock
 from ..calendar.sessions import NEW_YORK, RegularSession, us_regular_session
 from ..common.history import save_and_record
@@ -43,6 +44,7 @@ from ..common.settings import (
     load_settings,
     parse_settings,
 )
+from ..data.historical import DATABASE_NAME
 from ..journal.models import (
     JournalNote, JournalOverview, NoteInput, PaperAccountId, Proposal, ProposalId, TradeJournal,
 )
@@ -53,6 +55,7 @@ from ..portfolio.service import PortfolioService
 from ..portfolio.store import PortfolioError, PortfolioStore
 from ..risk.instruments import listing_block_reason
 from ..risk.preview import TradePreview, TradePreviewRequest
+from .historical import historical_router
 from .runtime import AccountRuntime
 from .security import LocalOnly
 
@@ -144,6 +147,7 @@ def create_app(
     clock: Clock | None = None,
     *,
     portfolio_path: Path | None = None,
+    simulated: bool = False,
 ) -> FastAPI:
     """Build the application. ``api`` is fixed until the backend restarts.
 
@@ -154,11 +158,17 @@ def create_app(
     started_at = clock.now()
     # One change at a time: several front ends may be open.
     lock = threading.Lock()
-    disconnected = ConnectionStatus(state=ConnectionState.DISCONNECTED)
+    disconnected = ConnectionStatus(
+        state=ConnectionState.DISCONNECTED,
+        account_type=AccountType.SIMULATED if simulated else AccountType.UNKNOWN,
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         settings = load_settings(settings_path)
+        if simulated:
+            yield
+            return
         portfolio = (
             PortfolioService(PortfolioStore(portfolio_path), settings, clock)
             if portfolio_path is not None else PortfolioService.from_settings(settings, clock)
@@ -195,6 +205,8 @@ def create_app(
                 409, "The settings file is invalid. Correct it first", error.problems
             ) from None
 
+    app.include_router(historical_router(lambda: current().data.historical_path / DATABASE_NAME))
+
     def warnings_of(settings: Settings) -> list[Warn]:
         return [Warn(**asdict(warning)) for warning in check_warnings(settings)]
 
@@ -219,7 +231,7 @@ def create_app(
             version=__version__,
             time=clock.now(),
             started_at=started_at,
-            account_mode=settings.account.mode if settings else None,
+            account_mode=("simulated" if simulated else settings.account.mode) if settings else None,
             broker="not_connected" if connection.state is ConnectionState.DISCONNECTED
             else connection.state.value,
             connection=connection,
@@ -229,6 +241,8 @@ def create_app(
         )
 
     def account_runtime() -> AccountRuntime:
+        if simulated:
+            raise ApiError(503, "Paper account features are unavailable in simulated mode.")
         return app.state.account_runtime
 
     def account_settings(runtime: AccountRuntime) -> Settings:
@@ -333,6 +347,9 @@ def create_app(
 
     @app.websocket("/api/stream")
     async def stream(socket: WebSocket) -> None:
+        if simulated:
+            await socket.close(code=1008, reason="Paper account stream is unavailable in simulated mode.")
+            return
         runtime = account_runtime()
         await socket.accept()
         queue = asyncio.Queue(maxsize=1)

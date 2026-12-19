@@ -56,3 +56,22 @@ python -m brotools.data migrate --from-db "C:\OldFolder\historical.db"
 
 The command copies and verifies the canonical bars at the new location before
 removing the old database, which contained source observations and import history.
+
+## Inspect coverage
+
+Start the backend with `python -m brotools.api --simulated` to work without TWS
+or IB Gateway. Start the usual web client, then open **Data quality** from the
+Account navigation or go to `http://localhost:8080/quality.html`.
+
+Choose up to 31 market dates, optionally filter by exchange and ticker, and
+select **Show coverage**. Each known exchange uses its regular-session calendar
+(US equity for AMEX, NASDAQ and NYSE; Toronto equity for TSX and TSXV).
+Expected minutes count each globally observed ticker in the selected exchange
+for every regular session in range, including dates with no bars. Holidays and
+weekends have zero expected minutes; early closes have shorter sessions. Any
+bars outside those hours are counted separately. An unsupported group shows
+its observed bars with unknown expected coverage. Select a ticker to expand
+its contiguous gaps; each range ends at the first minute outside the gap.
+
+The browser uses `GET /api/historical/catalog` and
+`GET /api/historical/quality?start=2026-09-01&end=2026-09-30`.

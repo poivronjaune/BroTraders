@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data quality — Bro Traders</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/quality.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Bro Traders</h1>
+    <nav class="page-nav" aria-label="Main navigation">
+      <a href="./">Account</a>
+      <a href="quality.html" aria-current="page">Data quality</a>
+    </nav>
+    <ul class="chips"><li class="chip">Simulated · historical data</li></ul>
+  </header>
+  <main class="account-page">
+    <h2 class="page-title">Historical data quality</h2>
+    <p class="intro">Compare stored bars against regular trading sessions. Select a ticker to inspect its gaps.</p>
+    <form id="quality-filters" class="budget-controls">
+      <label>From <input name="start" type="date" required></label>
+      <label>Through <input name="end" type="date" required></label>
+      <label>Exchange <select name="exchange"><option value="">All exchanges</option></select></label>
+      <label>Ticker <input name="ticker" list="quality-tickers" maxlength="80" placeholder="All tickers"></label>
+      <datalist id="quality-tickers"></datalist>
+      <button class="primary" type="submit" disabled>Show coverage</button>
+    </form>
+    <p id="quality-status" class="banner" role="status">Loading imported series…</p>
+    <section class="card" aria-labelledby="quality-summary">
+      <h3 id="quality-summary">Totals by exchange</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Exchange</th><th scope="col">Series</th><th scope="col">Observed</th>
+            <th scope="col">Regular / expected</th><th scope="col">Missing minutes</th>
+            <th scope="col">Missing sessions</th><th scope="col">Outside hours</th></tr></thead>
+          <tbody id="quality-totals"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="quality-daily">
+      <h3 id="quality-daily">Daily coverage</h3>
+      <p class="help">Market dates and gap times are Eastern. Unknown means no supported calendar.
+        Missing sessions count ticker-exchange pairs with zero regular bars.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Date</th><th scope="col">Exchange</th><th scope="col">Session</th>
+            <th scope="col">Observed</th><th scope="col">Regular / expected</th>
+            <th scope="col">Missing minutes</th><th scope="col">Missing sessions</th>
+            <th scope="col">Outside hours</th><th scope="col">Gaps</th></tr></thead>
+          <tbody id="quality-days"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

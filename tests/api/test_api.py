@@ -508,6 +508,7 @@ def test_the_api_is_described(client):
         "/api/status", "/api/settings", "/api/account", "/api/broker/connect",
         "/api/broker/disconnect", "/api/budget/reset", "/api/budget/adjustment",
         "/api/instruments", "/api/sessions/us", "/api/trades/preview",
+        "/api/historical/catalog", "/api/historical/quality",
         "/api/trades/proposals", "/api/journal/{account_id}",
         "/api/trades/proposals/{account_id}/{proposal_id}/approve",
         "/api/journal/{account_id}/{proposal_id}", "/api/journal/{account_id}/{proposal_id}/notes",

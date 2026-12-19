@@ -187,7 +187,7 @@ def test_page_uses_only_endpoints_the_backend_has():
         "/api/status", "/api/settings", "/api/account", "/api/stream",
         "/api/broker/connect", "/api/broker/disconnect", "/api/budget/reset",
         "/api/budget/adjustment", "/api/instruments", "/api/sessions/us", "/api/trades/preview",
-        "/api/trades/proposals", "/api/journal",
+        "/api/trades/proposals", "/api/journal", "/api/historical/catalog", "/api/historical/quality",
     }
 
 
