@@ -4,6 +4,9 @@
 /Archive/
 /BKUP/
 /DATA/
+/HISTDATA/
+historical.db
+historical.db-*
 /LOGS/
 /TMP/
 

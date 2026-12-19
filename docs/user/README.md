@@ -15,6 +15,7 @@ How to install and use the trading platform. Pages are added with each feature, 
 - [The setup page](setup-page.md)
 - [Paper trading: browser workflow, hours and risk preview](paper-trading.md)
 - [Trade journal and notes](journal.md)
+- [Simulator: import historical data](simulator.md)
 
 The platform can be installed, tested and configured, its backend can be started, and its
 settings can be viewed and changed in a web page. The backend connects to your IBKR paper

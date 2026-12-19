@@ -41,6 +41,7 @@ canada:
 
 data:
   folder: DATA                  # relative to the project folder, or a full path
+  historical: HISTDATA           # folder for historical.db; relative or full path
 
 log:
   level: info                   # debug, info or warning

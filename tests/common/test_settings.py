@@ -32,6 +32,7 @@ def test_defaults_without_a_file(tmp_path):
     assert loaded.commissions.us.tiered.min_per_order_usd == 0.35
     assert loaded.canada.block_api_orders is True
     assert loaded.data.path == s.PROJECT_ROOT / "DATA"
+    assert loaded.data.historical_path == s.PROJECT_ROOT / "HISTDATA"
     assert s.check_warnings(loaded) == []
 
 

@@ -131,11 +131,17 @@ class CanadaSettings(_Section):
 
 class DataSettings(_Section):
     folder: Text = "DATA"
+    historical: Text = "HISTDATA"
 
     @property
     def path(self) -> Path:
         """The data folder as a full path. Relative paths start at the project."""
         return PROJECT_ROOT / Path(self.folder).expanduser()
+
+    @property
+    def historical_path(self) -> Path:
+        """The folder for the historical database."""
+        return PROJECT_ROOT / Path(self.historical).expanduser()
 
 
 class LogSettings(_Section):
@@ -324,6 +330,7 @@ def main(argv: list[str] | None = None) -> int:
     print(yaml.safe_dump(settings.model_dump(), sort_keys=False, allow_unicode=True))
     print(f"Port in use: {settings.connection.port}")
     print(f"Data folder: {settings.data.path}")
+    print(f"Historical database folder: {settings.data.historical_path}")
     warnings = check_warnings(settings)
     print(f"\nWarnings: {len(warnings) or 'none'}")
     for warning in warnings:

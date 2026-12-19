@@ -196,7 +196,13 @@
           "path": "data.folder",
           "label": "Data folder",
           "kind": "text",
-          "help": "Folder for downloaded price data. A relative path starts at the BroTraders folder. Not created or read yet."
+          "help": "Default source folder for downloaded price data. A relative path starts at the BroTraders folder."
+        },
+        {
+          "path": "data.historical",
+          "label": "Historical database folder",
+          "kind": "text",
+          "help": "Folder where the historical importer stores historical.db. A relative path starts at the BroTraders folder."
         },
         {
           "path": "log.level",

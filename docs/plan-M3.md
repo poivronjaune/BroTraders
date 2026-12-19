@@ -21,9 +21,9 @@ Import, quality, and replay development can proceed offline.
 | Topic | Proposed M3 default |
 |---|---|
 | Input | A configured local folder containing the [MapleFrogStudio monthly CSV format](PRD.md#131-own-minute-data-optional-low-quality). Read raw files in place and leave them untouched. Direct GitHub retrieval is optional follow-up work; local downloads are enough to run M3 offline. The per-symbol `DATA/*.csv` files in this checkout use a different schema. |
-| Identity and time | Key each normalized minute bar by source exchange group, ticker, and UTC minute. The source group identifies the data series, not a broker-qualified listing. Use `Datetime` for the actual trading date, and the filename date only as collection metadata. Honor explicit offsets; confirm the timezone for naive timestamps against a real archive before settling the parser default. Reject ambiguous or unrecognized inputs with a recorded reason. |
-| Duplicate policy | Compare normalized OHLCV values. Merge identical copies while counting them and retaining provenance. For conflicting valid rows, keep the latest filename collection date; for a tie, the lexicographically first source-relative path, then earliest row number wins. Keep both values, both sources, and the decision in the issue log. Apply the same rule across files and import runs, independent of scan order. A malformed row cannot displace a valid bar. |
-| Local storage | Start with a dedicated SQLite database under the configured data directory, separate from `portfolio.db`. Benchmark a representative month before adding dependencies or splitting storage. Stream CSV input, track source revisions across runs and make a file's bars, provenance and issues visible atomically. An unchanged rerun may record a new run summary, but must not add bars or duplicate issue records. A changed file is a new revision: on a successful import, replace its prior active contribution and preserve audit history. |
+| Identity and time | Key each normalized minute bar by source exchange group, ticker, and UTC minute. The source group identifies the data series, not a broker-qualified listing. Use `Datetime` for the actual trading date, and the filename date only as collection metadata. Honor explicit offsets and interpret naive timestamps as Eastern market time. Report ambiguous or unrecognized timestamps as rejected rows. |
+| Duplicate policy | Compare normalized OHLCV values. For conflicts, keep the latest filename collection date; a tie uses lexical order of the normalized OHLCV. This lets the importer make the same decision without keeping source rows or filenames. A malformed row cannot displace a valid bar. |
+| Local storage | Use SQLite at `data.historical` (default `HISTDATA`), separate from `portfolio.db`. Stream CSV input and commit canonical bars a file at a time. Retain the winning collection date for later overlaps. Emit diagnostics and counts during the run, without persisting source observations, issue records or run history. A rerun may scan rows again but cannot add a second bar for the same minute. |
 | Quality baseline | Count missing minutes against regular-session calendars, including holidays and early closes. Report observed versus expected minutes per session and data series, and roll up by exchange group and day. Show zero-bar sessions inside the requested date range for selected series observed in the dataset; no claim about tickers never seen in the source. Keep unsupported exchange/calendar mappings visible as unknown coverage. A missing bar stays missing; it is not evidence of no trading. |
 | Replay | Start with one selected series and one regular session. Treat `Datetime` as the start of a minute bar, subject to confirmation against the archive, and reveal completed OHLCV only at the end of that minute. Step advances one scheduled minute, including an empty one. Pause freezes market time; speed changes wall-clock pacing only. Restart starts the same snapshot over, paused; no automatic jump to another day. |
 
@@ -40,18 +40,33 @@ Import, quality, and replay development can proceed offline.
   in `src/brotools/data/`. Validate required headers, ticker, minute alignment, finite
   positive OHLC with consistent bounds, and nonnegative volume. Ignore empty `Adj Close`
   for this format. Continue with valid rows and files where possible; report completed,
-  partial and failed runs. Store file, row number, ticker and timestamp when available,
-  issue type, and action taken. Keep identical-copy counts by source and series; retain
-  row-level details for invalid rows and conflicts. Keep discovered files and run
-  outcomes distinguishable from quantitative coverage.
+  partial and failed runs. Emit invalid-row details and file-level conflict counts as
+  import diagnostics. Migrate existing canonical bars directly into `data.historical`.
 - **Done when:** A real month imports without modifying its source files, the summary
-  reconciles received rows with accepted, duplicate, conflicting and rejected rows,
-  and an unchanged reimport leaves canonical bars and issue totals unchanged.
+  reconciles read rows with added, duplicate, conflicting and rejected rows,
+  and an unchanged reimport leaves canonical bars unchanged.
 - **Tests:** Filename month rollover; offset and naive timestamps; header and row errors;
   zero volume; cross-file and cross-run conflicts in either import order; deterministic
-  tie-break; changed-file replacement; interrupted import and retry.
+  tie-break; migration without rereading CSVs; interrupted import and retry.
 - **User documentation:** `docs/user/simulator.md` for the source folder, import command,
   summaries, and conflict rules.
+- **Initial verification:** Imported all 463 files from `DATA-2026-10` (2.45 GB)
+  with the original revision-retaining importer, before moving the canonical bars
+  into the compact store.
+  The naive timestamps in the October 1 samples ran from 09:30 through 15:59 on
+  September 30. The full archive covered September 30 through October 30:
+  23,494,650 rows yielded 17,606,269 canonical bars, 5,621,577 identical copies,
+  266,804 conflicts and no rejected rows. Resuming after an interruption processed
+  the remaining 347 files in about 16 minutes and produced a 3.88 GB database.
+  The next run took 14 seconds, skipped all 463 unchanged files, and left the
+  source files and all counts unchanged.
+- **Compact store:** Moved all 17,606,269 October archive bars directly into
+  `HISTDATA/historical.db` without reimporting the October CSVs. Removed the
+  legacy database after verifying the copy.
+- **September import:** Imported all 449 files from `DATA-2026-09`, adding
+  15,954,937 canonical bars with zero rejected rows and no failed files. The
+  3.72 GB database passed SQLite's quick check and held 33,561,206 bars from
+  August 31 through October 30, including all 17,606,269 migrated bars.
 
 ### M3-T2 Coverage analysis and browser quality view
 
@@ -62,16 +77,15 @@ Import, quality, and replay development can proceed offline.
   Reuse `src/brotools/calendar/` and `exchange-calendars` for supported schedules:
   start with the existing US equity calendar and use a verified Canadian schedule
   where the source group maps to it. Report missing sessions, contiguous minute gaps,
-  invalid rows, duplicate and conflict counts, and rows outside regular hours separately.
-  Show a browser summary with drill-down to source files, gaps and import issues,
-  including file-level failures that have no ticker or timestamp. The browser reads
-  through the API and does not parse source files. Make quality available without TWS.
+  and rows outside regular hours separately. Show a browser summary with drill-down
+  into gaps in the stored data. Import errors and duplicate/conflict counts are
+  available in the import output. The browser reads through the API and does not
+  parse source files. Make quality available without TWS.
 - **Done when:** The user can filter the imported month by day, ticker and exchange,
-  distinguish an empty expected session from a holiday, and inspect the evidence
-  behind a conflict or a gap.
+  distinguish an empty expected session from a holiday, and inspect a gap.
 - **Tests:** Sparse and wholly absent sessions; holiday, early close and daylight-saving
-  boundaries; unknown calendar; filtered totals and issue pagination.
-- **User documentation:** Explain coverage denominators, unknown coverage and issue details
+  boundaries; unknown calendar; filtered totals.
+- **User documentation:** Explain coverage denominators and unknown coverage
   in `docs/user/simulator.md`.
 
 ### M3-T3 Simulated clock and replay service
@@ -122,11 +136,10 @@ Import, quality, and replay development can proceed offline.
 
 1. Import a real monthly archive such as `DATA-2026-10`. Record file and row counts,
    imported date range, elapsed time, and database size. Confirm the archive is
-   unchanged, then reimport and compare canonical counts and issue totals.
+   unchanged, then reimport and confirm no canonical bars are added.
 2. Use a small fixture with a cross-file duplicate, a conflicting value, an invalid
-   row, a missing minute and a missing session. Verify the winning value and its
-   provenance in the issue view, then verify gaps and coverage in both the fixture
-   and the real archive.
+   row, a missing minute and a missing session. Verify the winning value and import
+   diagnostics, then verify gaps and coverage in both the fixture and the real archive.
 3. With TWS and IB Gateway closed, start in simulated mode, open a sparse trading day,
    and play, pause, step through a gap, change speed, reconnect the browser and
    restart. Confirm labels and times, compare the emitted bars across runs, and

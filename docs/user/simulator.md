@@ -1,0 +1,58 @@
+# Simulator: import historical data
+
+Run these commands from the project directory with the [virtual environment active](install.md).
+The importer does not connect to IBKR.
+
+1. Download or extract a MapleFrogStudio archive such as
+   [DATA-2026-09](https://github.com/MapleFrogStudio/DATA-2026-09) into a local
+   folder. The importer reads CSVs in that folder and its subfolders. The
+   per-symbol `DATA/*.csv` files in the BroTraders checkout are a different format.
+2. Set `data.historical` in [settings](settings.md) to the folder for
+   `historical.db`. It defaults to `HISTDATA`, relative to the project directory.
+3. Import the archive:
+
+   ```powershell
+   python -m brotools.data import --source "C:\MarketData\DATA-2026-09" --progress
+   ```
+
+   Omit `--source` to scan `data.folder`. Source CSVs are read-only inputs.
+   Use `--settings PATH` before the subcommand to select a different settings file.
+
+## What is stored
+
+The database keeps one canonical bar per source exchange group, ticker, and UTC
+minute. The importer takes market time from `Datetime`, using Eastern time when
+no offset is supplied. The filename date is the collection date. It is stored
+with the winning bar so overlaps with future imports can be resolved.
+
+The latest collection date wins. If valid rows from the same collection date
+disagree, the alphabetically first normalized OHLCV record wins. This tie-break
+works without keeping filenames or losing rows. Missing bars are never filled in.
+
+## Read the import output
+
+The summary counts new bars, identical copies, conflicts, and rejected rows.
+Conflicts are counted against the stored bar at the time each file is processed;
+the count can include a newer row that replaces the stored value. A whole-file
+failure counts as one failed file without estimating how many rows it held.
+Diagnostics are written to the terminal, including conflict counts per affected
+file and details for unreadable files or rejected rows. The importer does not
+keep an issue log or import history on disk.
+
+A **completed** run exits with `0`, a **partial** run with `2`, and a **failed**
+run with `1`. An interruption rolls back the current file. Rerunning scans the
+files again; already-present minutes do not create extra bars. An absent file
+or row does not remove bars imported earlier.
+
+## Move a legacy database
+
+Close the old database and make sure the configured destination has no
+`historical.db` yet. To move an older M3-T1 database without reading the original
+CSVs again, run:
+
+```powershell
+python -m brotools.data migrate --from-db "C:\OldFolder\historical.db"
+```
+
+The command copies and verifies the canonical bars at the new location before
+removing the old database, which contained source observations and import history.

@@ -119,6 +119,7 @@ are not a Canadian resident. While it is `false`, a warning is shown. See
 | Setting | Default | Meaning |
 |---|---|---|
 | `data.folder` | `DATA` | Folder for downloaded price data |
+| `data.historical` | `HISTDATA` | Folder for the canonical `historical.db` database |
 
 A relative path starts at the `BroTraders` folder. For a full Windows path, use no quotes or
 single quotes. Double quotes treat `\` as a special character.

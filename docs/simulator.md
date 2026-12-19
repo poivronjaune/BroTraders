@@ -64,10 +64,10 @@ All are parameters. Defaults are pessimistic, for one-minute bars.
   (PRD section 13.1). Original files are never changed.
 - Take the data date from the `Datetime` column, not the filename.
 - Duplicate management: identify rows by source exchange group, ticker and time.
-  Identical copies are merged. For copies that differ, the M3 plan proposes keeping
-  the one from the latest collection date, with a stable tie-break, and logging both.
-- Error log, kept for analysis: file, ticker, time, problem and action taken. Problems include
-  unreadable files, duplicates, conflicting copies, missing days, gaps and invalid values.
+  Identical copies are merged. For copies that differ, keep the bar from the latest
+  collection date, using the normalized OHLCV for ties.
+- Import diagnostics report unreadable files, invalid rows and conflict counts during
+  the run. The historical database retains only canonical bars and their collection dates.
 - Quality view: coverage by day, ticker and exchange; missing days and minutes; duplicate and
   conflict counts.
 - Missing bars are reported, never invented.
@@ -81,7 +81,7 @@ All are parameters. Defaults are pessimistic, for one-minute bars.
 
 | Step | Work | Done when |
 |---|---|---|
-| M3-T1 | Data import, duplicate management, error log | A month imports, and reimport leaves bars and issue totals unchanged |
+| M3-T1 | Data import, duplicate management, import diagnostics | A month imports, and reimport adds no duplicate bars |
 | M3-T2 | Data quality analysis and view | Bad raw data is visible by day, ticker and exchange |
 | M3-T3 | Simulated clock and replay service | A downloaded day replays deterministically with pause, step and speed |
 | M3-T4 | Browser replay and offline startup | A user can inspect and replay a day with TWS and IB Gateway closed |
