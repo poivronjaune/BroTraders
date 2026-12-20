@@ -21,6 +21,7 @@ from . import account as convert
 from .brackets import paper_bracket, unchanged_unfilled_entry
 from .instruments import convert_price_increments, qualified_stocks, smart_market_rule
 from .interface import Broker, BrokerError, Listener, NotConnectedError, OrderError, OrderNotSentError
+from .market_data import EquityQuote, TradeHistory
 from .models import (
     INSTRUMENT_SYMBOL_PATTERN,
     AccountSummary,
@@ -34,8 +35,10 @@ from .models import (
     Position,
     PriceIncrement,
 )
+from .scan_data import read_quote, read_trade_history, scan_contract
 
 TIMEOUT_SECONDS = 10
+SCAN_HISTORY_INTERVAL = 15  # Leave capacity below IBKR's historical pacing limit.
 
 # Messages from TWS about its own connection to IBKR's servers.
 SERVER_LOST = 1100
@@ -85,6 +88,9 @@ class IbkrBroker(Broker):
         self._listeners: list[Listener] = []
         self._status = ConnectionStatus(state=ConnectionState.DISCONNECTED)
         self._lock = asyncio.Lock()
+        self._scan_quote_lock = asyncio.Lock()
+        self._scan_history_lock = asyncio.Lock()
+        self._next_scan_history = 0.0
         self._refusal = ""  # what TWS said while refusing a connection
 
         # Caches of live data, all keyed by IBKR's own identifiers.
@@ -342,6 +348,61 @@ class IbkrBroker(Broker):
         if self.status is not status:
             raise NotConnectedError("The IBKR connection changed during lookup; try again")
         return qualified_stocks(details, symbol)
+
+    def _scan_connection(self) -> ConnectionStatus:
+        self._require_connection()
+        status = self.status
+        if status.account_type is not AccountType.PAPER or status.message:
+            raise NotConnectedError(status.message or "A paper account is required for scan data")
+        return status
+
+    async def scanner_parameters(self) -> str:
+        """Read the advertised catalog for capability verification."""
+        status = self._scan_connection()
+        try:
+            async with asyncio.timeout(self._timeout):
+                catalog = await self._ib.reqScannerParametersAsync()
+        except Exception as error:
+            raise BrokerError(f"Cannot read IBKR scanner parameters: {error or type(error).__name__}") from error
+        if self._scan_connection() is not status:
+            raise NotConnectedError("The IBKR connection changed while reading the catalog")
+        if not catalog:
+            raise BrokerError("IBKR returned no scanner parameters")
+        return catalog
+
+    async def scan_quote(self, instrument: Instrument) -> EquityQuote:
+        async with self._scan_quote_lock:
+            status = self._scan_connection()
+            try:
+                quote = await read_quote(self._ib, scan_contract(instrument), min(self._timeout, 5))
+            except Exception as error:
+                raise BrokerError(f"Cannot read IBKR quote: {error}") from error
+            if self._scan_connection() is not status:
+                raise NotConnectedError("The IBKR connection changed during the quote request")
+            return quote
+
+    async def scan_history(
+        self, instrument: Instrument, end_at: datetime, days: int, *, daily: bool,
+    ) -> TradeHistory:
+        async with self._scan_history_lock:
+            status = self._scan_connection()
+            await asyncio.sleep(max(0, self._next_scan_history - time.monotonic()))
+            if self._scan_connection() is not status:
+                raise NotConnectedError("The IBKR connection changed before the history request")
+            contract = scan_contract(instrument)
+            self._next_scan_history = time.monotonic() + SCAN_HISTORY_INTERVAL
+            try:
+                bars = await read_trade_history(
+                    self._ib, contract, end_at, days, daily=daily, timeout=self._timeout,
+                )
+            except Exception as error:
+                raise BrokerError(f"Cannot read IBKR trade bars: {error}") from error
+            if self._scan_connection() is not status:
+                raise NotConnectedError("The IBKR connection changed during the history request")
+            if not bars:
+                raise BrokerError("IBKR returned no trade bars (unavailable, refused or timed out)")
+            source = "IBKR regular-session daily TRADES" if daily else "IBKR extended-hours minute TRADES"
+            return TradeHistory(bars, self._clock.now(), source)
 
     async def price_increments(self, instrument: Instrument) -> tuple[PriceIncrement, ...]:
         self._require_connection()

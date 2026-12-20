@@ -1,6 +1,7 @@
 # Plan: M4 Market Scans
 
-Status: planned. M4 does not depend on supervised M2 order acceptance.
+Status: M4-T1 implemented and probed in read-only IBKR paper. Live quote access is pending
+market-data entitlements. M4 does not depend on supervised M2 order acceptance.
 
 ## 1. Outcome
 
@@ -60,6 +61,13 @@ scheduled opening snapshot for M5 Gap-Up Momentum. Scans never create proposals 
   stale/delayed or crossed quotes, insufficient history, and zero versus unknown volume.
 - **User documentation:** Document data definitions and prerequisites in
   `docs/user/market-scans.md`.
+- **Verification:** A read-only TWS paper probe retrieved the scanner catalog, qualified
+  `AAPL` (NASDAQ) and `SPY` (ARCA), and retrieved prior closes and 20-session average daily
+  volumes. A separate historical probe found all 330 pre-market minutes for both listings
+  on 2026-12-18. IBKR returned error `10089` for live quotes on both listings: the connection
+  lacks the required API market-data subscriptions. The scan marked price, gap and spread
+  unavailable. Verify fresh live quotes with the appropriate entitlements during an active
+  session before M5 relies on them.
 
 ### M4-T2 — Scans page, saved profiles and run history
 
