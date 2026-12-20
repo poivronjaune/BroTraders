@@ -1,9 +1,9 @@
 # Start the backend
 
-The backend is the program that holds the platform's logic. Web pages and other tools talk to
-it through its API. It connects to paper TWS or IB Gateway automatically, even when the
+Web pages and other tools talk to the backend through its API. In paper mode,
+it connects to TWS or IB Gateway automatically, even when the
 [Account page](account-page.md) is closed. See [Connect to IBKR](connect.md) for TWS setup.
-The API has no order commands.
+Use `backend --simulated` for the [offline simulator](simulator.md), which has no paper-order routes.
 
 All commands are for PowerShell, in the `BroTraders` folder with `(.venv)` active. See
 [Install and test](install.md). After an update, install again before starting.
@@ -41,7 +41,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/status
 | Field | Meaning |
 |---|---|
 | `version` | Version of the running backend |
-| `account_mode` | `paper`. Empty if the settings file is invalid |
+| `account_mode` | `paper` or `simulated`. Empty if the settings file is invalid |
 | `broker` | `not_connected`, `connecting` or `connected` |
 | `connection` | IBKR state, paper account identifier when known, and any connection message |
 | `settings_ok`, `problems` | Whether the settings file is valid, and what is wrong |

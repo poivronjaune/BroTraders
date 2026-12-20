@@ -52,9 +52,16 @@
 
   const journalPath = "/api/journal";
   const proposalsPath = "/api/trades/proposals";
+  const replayPath = "/api/replay";
   const accountJournal = (account) => `${journalPath}/${encodeURIComponent(account)}`;
   const proposalJournal = (account, proposal) =>
     `${accountJournal(account)}/${encodeURIComponent(proposal)}`;
+
+  function stream(path) {
+    const url = new URL(path, base);
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    return new WebSocket(url);
+  }
 
   window.BroApi = {
     base,
@@ -63,6 +70,10 @@
     historicalCatalog: () => request("GET", "/api/historical/catalog"),
     historicalQuality: (filters) =>
       request("GET", "/api/historical/quality" + "?" + new URLSearchParams(filters)),
+    openReplay: (selection) => request("POST", replayPath, selection),
+    replayControl: (session, action) =>
+      request("POST", `${replayPath}/${encodeURIComponent(session)}/control`, action),
+    replayStream: () => stream("/api/replay/stream"),
     settings: () => request("GET", "/api/settings"),
     // Only the settings to change, as nested sections: {"risk": {"risk_per_trade_pct": 0.5}}
     update: (changes) => request("PATCH", "/api/settings", changes),
@@ -82,10 +93,6 @@
       request("GET", `${accountJournal(account)}?${new URLSearchParams({ limit, offset })}`),
     journalTrade: (account, proposal) => request("GET", proposalJournal(account, proposal)),
     addNote: (account, proposal, text) => request("POST", `${proposalJournal(account, proposal)}/notes`, { text }),
-    accountStream() {
-      const stream = new URL("/api/stream", base);
-      stream.protocol = stream.protocol === "https:" ? "wss:" : "ws:";
-      return new WebSocket(stream);
-    },
+    accountStream: () => stream("/api/stream"),
   };
 })();

@@ -194,7 +194,12 @@
 
   async function readVersion() {
     try {
-      state.version = (await api.status()).version;
+      const status = await api.status();
+      if (status.account_mode === "simulated") {
+        location.replace("replay.html");
+        return;
+      }
+      state.version = status.version;
       renderConnection();
     } catch {
       // Transport and account errors are handled by the stream and REST fallback.
@@ -211,6 +216,7 @@
       if (!state.version) void readVersion();
     } catch (error) {
       if (received === state.received) state.reachable = error.kind !== "unreachable";
+      if (error.status === 404 && !state.version) void readVersion();
       renderConnection();
     } finally {
       state.polling = false;

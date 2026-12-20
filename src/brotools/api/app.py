@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from anyio import create_task_group
-from fastapi import Body, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Body, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -252,9 +252,9 @@ def create_app(
             warnings=warnings_of(settings) if settings else [],
         )
 
+    paper = APIRouter(prefix="/api")
+
     def account_runtime() -> AccountRuntime:
-        if simulated:
-            raise ApiError(503, "Paper account features are unavailable in simulated mode.")
         return app.state.account_runtime
 
     def account_settings(runtime: AccountRuntime) -> Settings:
@@ -264,12 +264,12 @@ def create_app(
         except SettingsError:
             return runtime.portfolio.settings
 
-    @app.get("/api/account")
+    @paper.get("/account")
     async def account() -> AccountView:
         runtime = account_runtime()
         return runtime.view(account_settings(runtime))
 
-    @app.get("/api/instruments")
+    @paper.get("/instruments")
     async def instruments(
         symbol: Annotated[str, Query(pattern=INSTRUMENT_SYMBOL_PATTERN)],
     ) -> list[InstrumentMatch]:
@@ -288,22 +288,22 @@ def create_app(
     def us_session() -> RegularSession:
         return us_regular_session(clock)
 
-    @app.post("/api/trades/preview")
+    @paper.post("/trades/preview")
     async def preview_trade(body: TradePreviewRequest) -> TradePreview:
         return await account_runtime().preview(body, current())
 
-    @app.post("/api/trades/proposals", status_code=201)
+    @paper.post("/trades/proposals", status_code=201)
     async def save_trade_proposal(body: TradePreviewRequest) -> Proposal:
         return await account_runtime().propose(body, current())
 
-    @app.post("/api/trades/proposals/{account_id}/{proposal_id}/approve", status_code=202)
+    @paper.post("/trades/proposals/{account_id}/{proposal_id}/approve", status_code=202)
     async def approve_trade_proposal(account_id: PaperAccountId, proposal_id: ProposalId) -> Proposal:
         runtime = account_runtime()
         if runtime.journal.proposal(account_id, proposal_id) is None:
             raise ApiError(404, "Trade proposal was not found for this paper account")
         return await runtime.approve(account_id, proposal_id, current())
 
-    @app.get("/api/journal/{account_id}")
+    @paper.get("/journal/{account_id}")
     async def journal(
         account_id: PaperAccountId,
         limit: Annotated[int, Query(ge=1, le=500)] = 100,
@@ -312,14 +312,14 @@ def create_app(
         day = clock.now().astimezone(NEW_YORK).date()
         return overview(account_runtime().journal, account_id, day, limit, offset)
 
-    @app.get("/api/journal/{account_id}/{proposal_id}")
+    @paper.get("/journal/{account_id}/{proposal_id}")
     async def journal_trade(account_id: PaperAccountId, proposal_id: ProposalId) -> TradeJournal:
         entry = trade_details(account_runtime().journal, account_id, proposal_id)
         if entry is None:
             raise ApiError(404, "Trade proposal was not found for this paper account")
         return entry
 
-    @app.post("/api/journal/{account_id}/{proposal_id}/notes", status_code=201)
+    @paper.post("/journal/{account_id}/{proposal_id}/notes", status_code=201)
     async def save_trade_note(
         account_id: PaperAccountId, proposal_id: ProposalId, body: NoteInput,
     ) -> JournalNote:
@@ -328,19 +328,19 @@ def create_app(
             raise ApiError(404, "Trade proposal was not found for this paper account")
         return note
 
-    @app.post("/api/broker/connect")
+    @paper.post("/broker/connect")
     async def connect() -> ConnectionStatus:
         runtime = account_runtime()
         await runtime.connect()
         return runtime.broker.status
 
-    @app.post("/api/broker/disconnect")
+    @paper.post("/broker/disconnect")
     async def disconnect() -> ConnectionStatus:
         runtime = account_runtime()
         await runtime.disconnect()
         return runtime.broker.status
 
-    @app.post("/api/budget/reset")
+    @paper.post("/budget/reset")
     async def reset(body: BudgetReset | None = None) -> AccountView:
         runtime = account_runtime()
         settings = current()
@@ -349,7 +349,7 @@ def create_app(
         runtime.notify()
         return runtime.view(settings)
 
-    @app.post("/api/budget/adjustment")
+    @paper.post("/budget/adjustment")
     async def adjust(body: BudgetAdjustment) -> AccountView:
         runtime = account_runtime()
         settings = current()
@@ -357,11 +357,8 @@ def create_app(
         runtime.notify()
         return runtime.view(settings)
 
-    @app.websocket("/api/stream")
+    @paper.websocket("/stream")
     async def stream(socket: WebSocket) -> None:
-        if simulated:
-            await socket.close(code=1008, reason="Paper account stream is unavailable in simulated mode.")
-            return
         runtime = account_runtime()
         await socket.accept()
         queue = asyncio.Queue(maxsize=1)
@@ -389,6 +386,9 @@ def create_app(
                 workers.cancel_scope.cancel()
         finally:
             runtime.unsubscribe(queue)
+
+    if not simulated:
+        app.include_router(paper)
 
     @app.get("/api/settings")
     def read_settings() -> SettingsView:

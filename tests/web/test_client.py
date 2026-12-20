@@ -15,6 +15,7 @@ WEB = Path(__file__).resolve().parents[2] / "web"
 FILES = [
     "index.html", "setup.html", "trade.html", "journal.html", "config.js", "css/style.css",
     "js/api.js", "js/account.js", "js/setup.js", "js/fields.json", "js/paper.js", "js/trade.js", "js/journal.js",
+    "quality.html", "replay.html", "js/quality.js", "js/replay.js",
 ]
 
 
@@ -188,6 +189,7 @@ def test_page_uses_only_endpoints_the_backend_has():
         "/api/broker/connect", "/api/broker/disconnect", "/api/budget/reset",
         "/api/budget/adjustment", "/api/instruments", "/api/sessions/us", "/api/trades/preview",
         "/api/trades/proposals", "/api/journal", "/api/historical/catalog", "/api/historical/quality",
+        "/api/replay", "/api/replay/stream",
     }
 
 

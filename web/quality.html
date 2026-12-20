@@ -13,8 +13,9 @@
   <header class="top">
     <h1>Bro Traders</h1>
     <nav class="page-nav" aria-label="Main navigation">
-      <a href="./">Account</a>
+      <a href="./" id="quality-account">Paper account</a>
       <a href="quality.html" aria-current="page">Data quality</a>
+      <a href="replay.html">Replay</a>
     </nav>
     <ul class="chips"><li class="chip">Simulated · historical data</li></ul>
   </header>
@@ -32,7 +33,7 @@
     <p id="quality-status" class="banner" role="status">Loading imported series…</p>
     <section class="card" aria-labelledby="quality-summary">
       <h3 id="quality-summary">Totals by exchange</h3>
-      <div class="table-scroll">
+      <div class="table-wrap">
         <table>
           <thead><tr><th scope="col">Exchange</th><th scope="col">Series</th><th scope="col">Observed</th>
             <th scope="col">Regular / expected</th><th scope="col">Missing minutes</th>
@@ -45,12 +46,12 @@
       <h3 id="quality-daily">Daily coverage</h3>
       <p class="help">Market dates and gap times are Eastern. Unknown means no supported calendar.
         Missing sessions count ticker-exchange pairs with zero regular bars.</p>
-      <div class="table-scroll">
+      <div class="table-wrap">
         <table>
           <thead><tr><th scope="col">Date</th><th scope="col">Exchange</th><th scope="col">Session</th>
             <th scope="col">Observed</th><th scope="col">Regular / expected</th>
             <th scope="col">Missing minutes</th><th scope="col">Missing sessions</th>
-            <th scope="col">Outside hours</th><th scope="col">Gaps</th></tr></thead>
+            <th scope="col">Outside hours</th><th scope="col">Gaps</th><th scope="col">Replay</th></tr></thead>
           <tbody id="quality-days"></tbody>
         </table>
       </div>

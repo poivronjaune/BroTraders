@@ -119,6 +119,10 @@ def test_replay_http_stream_reconnect_and_pinned_data(tmp_path):
             assert response.status_code == 201
             state = response.json()
             assert state["time"].startswith("2026-11-27T14:30")
+            assert state["expected_minutes"] == 210
+            assert state["available_bars"] == 3
+            assert state["source"] == "Local historical data"
+            assert not state["bars"]
             assert socket.receive_json()["data"] == state
             control = f"{address}/{state['session_id']}/control"
             assert client.post(control, json={"action": "speed"}, headers=ORIGIN).status_code == 422
@@ -140,3 +144,33 @@ def test_replay_http_stream_reconnect_and_pinned_data(tmp_path):
             response = client.post(address, json=query, headers=ORIGIN).json()
             control = f"{address}/{response['session_id']}/control"
             assert client.post(control, json={"action": "step"}, headers=ORIGIN).json()["bars"][0]["open"] == "2"
+
+
+def test_simulated_mode_does_not_mount_paper_routes_or_touch_the_portfolio(tmp_path, monkeypatch):
+    portfolio = tmp_path / "portfolio.db"
+    portfolio.write_bytes(b"paper portfolio and journal sentinel")
+    modified = portfolio.stat().st_mtime_ns
+
+    def no_paper_service(*args, **kwargs):
+        pytest.fail("simulated startup must not initialize paper services")
+
+    monkeypatch.setattr("brotools.api.app.PortfolioService", no_paper_service)
+    monkeypatch.setattr("brotools.api.app.AccountRuntime", no_paper_service)
+    app = create_app(
+        ApiSettings(), tmp_path / "settings.yaml", simulated=True, portfolio_path=portfolio,
+    )
+    with TestClient(app, base_url="http://localhost:8000") as client:
+        assert client.get("/api/status").json()["connection"]["account_type"] == "simulated"
+        paths = client.get("/openapi.json").json()["paths"]
+        assert "/api/replay" in paths
+        for path in ("/api/account", "/api/journal/DU123", "/api/broker/connect",
+                     "/api/budget/reset", "/api/trades/preview", "/api/trades/proposals",
+                     "/api/trades/proposals/DU123/example/approve"):
+            assert path not in paths
+            assert client.request("POST", path, headers=ORIGIN).status_code == 404
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("ws://localhost:8000/api/stream", headers=ORIGIN):
+                pytest.fail("paper account stream is mounted in simulated mode")
+    assert portfolio.read_bytes() == b"paper portfolio and journal sentinel"
+    assert portfolio.stat().st_mtime_ns == modified
+    assert list(tmp_path.glob("portfolio.db-*")) == []

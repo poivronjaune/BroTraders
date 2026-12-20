@@ -59,9 +59,23 @@ removing the old database, which contained source observations and import histor
 
 ## Inspect coverage
 
-Start the backend with `python -m brotools.api --simulated` to work without TWS
-or IB Gateway. Start the usual web client, then open **Data quality** from the
-Account navigation or go to `http://localhost:8080/quality.html`.
+From the project directory, start the backend and frontend in separate
+PowerShell windows with the virtual environment active:
+
+```powershell
+backend --simulated
+```
+
+```powershell
+frontend
+```
+
+The simulated backend runs without TWS or IB Gateway. It leaves the paper
+portfolio and journal alone and does not serve paper account or order routes.
+Stop the simulated backend and run `backend` to return to IBKR paper.
+
+Open [Data quality](http://localhost:8080/quality.html) in the browser.
+The web client's home page opens Replay when the backend is simulated.
 
 Choose up to 31 market dates, optionally filter by exchange and ticker, and
 select **Show coverage**. Each known exchange uses its regular-session calendar
@@ -75,6 +89,23 @@ its contiguous gaps; each range ends at the first minute outside the gap.
 
 The browser uses `GET /api/historical/catalog` and
 `GET /api/historical/quality?start=2026-09-01&end=2026-09-30`.
+
+## Replay a day in the browser
+
+On **Data quality**, select a ticker and choose **Replay day** next to a session
+with bars. Or open [Replay](http://localhost:8080/replay.html) directly.
+Check the exchange, ticker and market date, then choose **Open session**.
+
+- **Play** and **Pause** control playback. **Step 1 minute** advances a paused
+  session by one minute. Use **Set speed** to change the pacing (1× follows
+  real time; 60× advances a simulated minute per second).
+- The page shows the clock in Eastern time, coverage for the chosen session,
+  and missing minutes so far. Only completed bars appear in the table.
+- **Restart** returns to the same session’s open, paused, using the same bars.
+  Playback stops automatically at the scheduled close.
+- Tabs share the active session. If the stream disconnects, the page keeps the
+  last view and reconnects automatically. The backend can keep playing while
+  the browser is disconnected. Restarting the backend ends the active replay.
 
 ## Replay a day through the API
 

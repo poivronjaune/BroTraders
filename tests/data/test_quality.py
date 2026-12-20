@@ -18,7 +18,7 @@ def test_simulated_quality_api(tmp_path, monkeypatch):
     app = create_app(ApiSettings(), settings, simulated=True)
     with TestClient(app, base_url="http://localhost:8000") as client:
         assert client.get("/api/status").json()["account_mode"] == "simulated"
-        assert client.get("/api/account").status_code == 503
+        assert client.get("/api/account").status_code == 404
         assert client.get("/api/historical/catalog").status_code == 404
         assert not path.exists()
         with HistoricalStore(path) as store, store.db:

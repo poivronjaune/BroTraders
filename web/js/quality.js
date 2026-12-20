@@ -36,7 +36,7 @@
     ];
   }
 
-  function dailyRow(row) {
+  function dailyRow(row, ticker) {
     const line = document.createElement("tr");
     const session = {regular: "Regular session", closed: "Closed", unknown: "Unknown"}[row.session];
     line.append(...[row.day, row.exchange, session, ...values(row)].map(cell));
@@ -55,6 +55,14 @@
       detail.replaceChildren(details);
     }
     line.append(detail);
+    const replay = cell("—");
+    if (ticker && row.regular > 0) {
+      const link = document.createElement("a");
+      link.href = "replay.html?" + new URLSearchParams({ exchange: row.exchange, ticker, day: row.day });
+      link.textContent = "Replay day";
+      replay.replaceChildren(link);
+    }
+    line.append(replay);
     return line;
   }
 
@@ -71,7 +79,7 @@
         line.append(...[row.exchange, number.format(row.series), ...values(row)].map(cell));
         return line;
       }));
-      days.replaceChildren(...report.days.map(dailyRow));
+      days.replaceChildren(...report.days.map((row) => dailyRow(row, report.ticker)));
       status.textContent = report.days.length
         ? `${report.start} through ${report.end}${report.ticker ? ` · ${report.ticker}` : ""}`
         : "No imported series match these filters.";
@@ -87,6 +95,9 @@
   fields.exchange.addEventListener("change", options);
 
   async function init() {
+    BroApi.status().then((status) => {
+      document.querySelector("#quality-account").hidden = status.account_mode === "simulated";
+    }).catch(() => {});
     try {
       const catalog = await BroApi.historicalCatalog();
       groups = catalog.groups;

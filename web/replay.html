@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replay — Bro Traders</title>
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/replay.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Bro Traders</h1>
+    <nav class="page-nav" aria-label="Main navigation">
+      <a href="quality.html">Data quality</a>
+      <a href="replay.html" aria-current="page">Replay</a>
+    </nav>
+    <ul class="chips" aria-label="Platform status"><li class="chip">Simulated</li></ul>
+  </header>
+  <main class="account-page">
+    <h2 class="page-title">Historical replay</h2>
+    <p class="intro">Replay one regular session from the local historical database.
+      The session and its controls are shared across tabs.</p>
+    <section class="card" aria-labelledby="replay-selection">
+      <h3 id="replay-selection">Choose a session</h3>
+      <form id="replay-filters" class="account-actions">
+        <label>Exchange <select name="exchange" required disabled></select></label>
+        <label>Ticker <input name="ticker" list="replay-tickers" maxlength="80" required disabled></label>
+        <datalist id="replay-tickers"></datalist>
+        <label>Market date <input name="day" type="date" required disabled></label>
+        <button class="primary" type="submit" disabled>Open session</button>
+      </form>
+      <p class="help">Opening a session replaces the shared replay. A link from Data quality preselects its filters.</p>
+    </section>
+    <p id="replay-connection" class="banner" role="status">Checking backend mode…</p>
+    <p id="replay-error" class="banner" role="alert" hidden></p>
+    <section class="card" aria-labelledby="replay-session-title">
+      <h3 id="replay-session-title">Playback</h3>
+      <dl class="account-metrics">
+        <div><dt>Series</dt><dd id="replay-series">—</dd></div>
+        <div><dt>Source</dt><dd id="replay-source">—</dd></div>
+        <div><dt>State</dt><dd id="replay-status">No session</dd></div>
+        <div><dt>Simulated time (ET)</dt><dd id="replay-time">—</dd></div>
+        <div><dt>Session hours (ET)</dt><dd id="replay-hours">—</dd></div>
+        <div><dt>Session coverage</dt><dd id="replay-coverage">—</dd></div>
+        <div><dt>Elapsed minutes</dt><dd id="replay-elapsed">—</dd></div>
+        <div><dt>Missing minutes so far</dt><dd id="replay-missing">—</dd></div>
+      </dl>
+      <div class="account-actions replay-controls">
+        <button class="primary" id="replay-play" type="button" disabled>Play</button>
+        <button id="replay-pause" type="button" disabled>Pause</button>
+        <button id="replay-step" type="button" disabled>Step 1 minute</button>
+        <button id="replay-restart" type="button" disabled>Restart</button>
+        <form id="replay-speed-form" class="account-actions">
+          <label>Speed (×) <input name="speed" type="number" min="0.5" max="600" step="any" value="1" required disabled></label>
+          <button type="submit" disabled>Set speed</button>
+        </form>
+      </div>
+      <p class="help" id="replay-minute">Open a session to begin.</p>
+    </section>
+    <section class="card" aria-labelledby="replay-bars-title">
+      <h3 id="replay-bars-title">Recent completed bars</h3>
+      <p class="help">Timestamps are the start of the minute in Eastern time. Up to 12 recent bars are shown.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Bar time (ET)</th><th scope="col">Open</th>
+            <th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th>
+            <th scope="col">Volume</th></tr></thead>
+          <tbody id="replay-bars"><tr><td colspan="6">No completed bars yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

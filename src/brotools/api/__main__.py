@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--simulated", action="store_true", help="start without the IBKR paper runtime")
     args = parser.parse_args(argv)
     try:
-        settings = start(args.file, args.logs)
+        settings = start(args.file, args.logs, simulated=args.simulated)
         app = create_app(settings.api, args.file, args.logs, simulated=args.simulated)
         # There is deliberately no option to change the host: this computer only.
         uvicorn.run(

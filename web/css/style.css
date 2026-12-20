@@ -385,6 +385,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .account-page thead { background: var(--bg); }
 .account-page tbody tr:last-child td { border-bottom: 0; }
+.replay-controls { margin-top: 12px; }
+.replay-controls input { width: 6rem; }
 
 /* ---- paper trade and journal ---- */
 .workflow-form {

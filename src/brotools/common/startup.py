@@ -32,6 +32,8 @@ def start(
     settings_path: Path = DEFAULT_PATH,
     log_folder: Path = LOG_FOLDER,
     clock: Clock | None = None,
+    *,
+    simulated: bool = False,
 ) -> Settings:
     """Start logging, load settings, record changes and report warnings.
 
@@ -66,7 +68,7 @@ def start(
 
     for warning in check_warnings(settings):
         log.warning("%s", warning.message)
-    log.info("Account mode: %s", settings.account.mode)
+    log.info("Account mode: %s", "simulated" if simulated else settings.account.mode)
     return settings
 
 

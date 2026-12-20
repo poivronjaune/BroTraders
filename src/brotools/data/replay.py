@@ -76,6 +76,9 @@ class ReplayService:
             "session_id": self._id, "sequence": self._sequence, "status": self._status,
             "speed": self._speed, "exchange": source.exchange, "ticker": source.ticker, "day": source.day,
             "time": now, "opens_at": source.opens_at, "closes_at": source.closes_at,
+            "source": "Local historical data",
+            "expected_minutes": int((source.closes_at - source.opens_at) / MINUTE),
+            "available_bars": len(source.bars),
             "last_minute_had_bar": None if now == source.opens_at else (
                 revealed > 0 and source.times[revealed - 1] == now - MINUTE
             ),

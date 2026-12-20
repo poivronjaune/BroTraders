@@ -1,6 +1,6 @@
 # Plan: M3 Simulator
 
-Status: draft for review. Implementation starts with M3-T1.
+Status: M3-T1 through M3-T4 implemented. Milestone acceptance is pending review.
 
 ## 1. Outcome
 
@@ -137,6 +137,11 @@ Import, quality, and replay development can proceed offline.
   controls, missing-data feedback and reconnect work through public APIs.
 - **User documentation:** Add simulator startup and browser instructions to
   `docs/user/simulator.md` and link from `docs/user/README.md`.
+- **Verification:** In Chrome with the simulated backend, opened NASDAQ `ABCB`
+  on September 15 from Data quality. Tested play, pause, step across a gap,
+  speed change, WebSocket reconnect and restart. Both playback and stepping
+  stopped at 16:00 ET and produced the same 235 bars for 390 minutes. The paper
+  portfolio and journal were unchanged. The regression suite passed 450 tests.
 
 ## 4. Milestone acceptance
 
