@@ -1,7 +1,8 @@
 # Product Requirements Document: Algorithmic Trading Platform
 
-Status: draft, requirements interview in progress. See `interview.md` for the source answers.
-Items marked "Proposed" were suggested by Claude and are not yet confirmed.
+Status: working PRD. See [§17](#17-build-order-and-workflow) for delivery, outstanding
+acceptance checks and the next milestones. See `interview.md` for the source answers.
+Items marked "Proposed" are open for review.
 
 ## 1. Introduction
 
@@ -56,7 +57,7 @@ simulated data arrive with M3.
 
 | Module | Responsibility |
 |---|---|
-| `broker` | Broker interface, IBKR connection, orders, simulated broker (after M3 replay) |
+| `broker` | Broker interface, IBKR connection and orders; simulated broker is a follow-up |
 | `data` | Live feeds, historical import, local storage, historical market-data replay |
 | `calendar` | Sessions, holidays, real and simulated clock |
 | `scanner` | Candidate sources, filters, saved scans |
@@ -70,8 +71,8 @@ simulated data arrive with M3.
 | `web` | Separate client using only the API |
 
 - Every order goes through `risk`, with no way around it.
-- Tools: SQLite for orders and journal, Parquet for price history, YAML for strategies and
-  settings, pytest for tests.
+- Current tools: SQLite for orders, journal and local minute history; YAML for app settings;
+  pytest for tests. Strategy parameter storage is planned for M5.
 - The web interface is independent: it can be replaced, and other input tools can be added,
   all using the same public API.
 
@@ -106,20 +107,19 @@ References: [Establishing an API connection](https://www.interactivebrokers.com/
 
 - Goal: development, testing and simulation do not depend on an exchange being open. This
   arrives with the simulator in M3.
-- Short term, M0 to M2 are tested on IBKR paper when markets are open. Testing periods will be
-  adapted once the simulator is available. Weekend and off-hours support is not a priority
-  until the user says it is a problem.
-- M0 to M2 need TWS or IB Gateway running.
-- Replaceable broker, market data and clock interfaces from M0, so the simulator can be added
-  without changing the other modules.
-- No broker test stand-ins are needed in the short term.
+- Local setup, automated tests and M3 replay can run off-hours with TWS and IB Gateway closed.
+- The IBKR account and order workflow requires TWS or IB Gateway. Broker-specific order
+  behavior still needs supervised IBKR paper checks during a supported regular session.
+- Keep the broker, market data and clock replaceable so later simulations can exercise the
+  same application logic.
 
 ### 6.1 Simulator (milestone M3)
 
-Built after the paper-trading implementation. It includes data import with duplicate
-management, error logging, a data quality view, simulated time and replay of downloaded
-data. See the [M3 plan](plan-M3.md) for delivery and [simulator design](simulator.md)
-for the follow-up broker and order simulation.
+Implemented: local CSV import into canonical minute bars with deterministic duplicate handling
+and import diagnostics; a browser coverage and gaps view; and one-series, one-session replay
+with simulated time, play, pause, step, speed and restart. Simulated mode works offline and
+keeps the IBKR paper order path disabled. See the [M3 plan](plan-M3.md) for verification and
+the [simulator design](simulator.md) for follow-up account, order and fill simulation.
 
 ## 7. Account view, portfolio and journal
 
@@ -257,11 +257,16 @@ the other; behaviour on partial fills; behaviour in each session.
 ## 11. Trading strategies
 
 - First strategy: gap-up momentum.
-- Definitions are simple, interactive if possible, need minimal coding, and can be saved.
+- The backend owns strategy definitions and signal logic. The browser exposes only the
+  parameters the backend declares editable, with validation messages and warnings from the API.
+- Save validated parameter revisions separately from the strategy code. Pin each session to a
+  definition version and parameter revision so edits do not change an already reviewed proposal
+  or an active session. Record both versions and the originating scan in the journal.
 - When to close a position is a strategy parameter.
-- Proposed: a definition is a validated, versioned file (for example YAML) edited through a
-  form in the web interface. Signal logic lives in tested Python building blocks that the
-  definition selects and configures. The journal records the definition version of each trade.
+- Keep reusable boundaries for candidate selection, entry signals and exits. Strategy evaluation
+  consumes timestamped inputs and emits a proposal or a reason to skip. Risk, approval and
+  broker execution stay in their existing modules. Use the same evaluation in paper and offline
+  validation; add new building blocks as strategies need them.
 - Proposed close options: end of day at a set time, hold overnight, or after a number of days.
 
 ### 11.1 Gap-up momentum: scan filters
@@ -430,11 +435,21 @@ Reference: [Order types allowed overnight](https://www.interactivebrokers.co.uk/
 
 ## 15. Market scanners
 
-- Two candidate sources, selectable and combinable: the IBKR scanner and a user watchlist.
-  The same strategy filters apply to both.
+- Two candidate sources, selectable and combinable: a user watchlist and the IBKR scanner.
+  The same backend filters apply to both. The scanner supports qualified US-listed stocks and
+  ETFs, with instrument type selectable independently of any strategy.
+- Load the IBKR scan catalog from the connected TWS or IB Gateway. The browser shows what
+  IBKR advertises and lets the user search by name or code. Mark combinations outside the
+  app's US stock and ETF scope as unavailable, and report broker restrictions on supported
+  combinations when IBKR rejects a request.
+- Let the user favorite individual scan types and save named profiles with their instrument,
+  location and filter settings. Show favorites and saved profiles separately from the symbol
+  watchlist, which contains instruments rather than scans.
 - Refresh the scan during pre-market, with a final list at 09:30 ET and proposals at 09:35 ET.
-- Save every scan result, to replay any morning offline and build a history.
-- Exclusion lists: symbols never wanted, and Canadian-listed stocks in live API trading.
+- Save each run with its criteria, market as-of time, sources, candidate measurements and
+  pass/fail or unavailable reasons. Saved results are available offline.
+- Apply the user's exclusion list. For the initial US scope, exclude unsupported and
+  unqualified listings. De-duplicate by qualified contract identity rather than ticker.
 - IBKR limits: at most 50 results per scan code and 10 API scans active at once. Scanner
   results carry no market data, so prices and volumes are requested separately.
 
@@ -469,23 +484,65 @@ Reference: [TWS API market scanners](https://interactivebrokers.github.io/tws-ap
 
 Goal: a minimal trading app quickly, then build the rest iteratively.
 
-Build order:
-
-| Milestone | Delivers | Broker |
+| Milestone | Delivered or planned scope | Status |
 |---|---|---|
-| M0 Foundation | Project structure, Python tests, settings, setup page, broker interface | Not connected |
-| M1 Portfolio | IBKR connection, account view in the browser, virtual budget | IBKR paper |
-| M2 Paper trading | Manual trade entry, risk checks, approval, bracket orders, journal and notes | IBKR paper |
-| M3 Simulator | Data import, duplicate management, error log, data quality view, simulated time, replay | Simulated |
-| Later | Advanced features: scans, then the gap-up strategy, backtesting and others | |
+| [M0 Foundation](plan-M0.md) | Python packaging and tests, validated settings and change history, logging, localhost API, browser Setup and broker interface | Complete and accepted |
+| [M1 Portfolio](plan-M1.md) | IBKR paper connection and reconnect controls, streamed account view, positions and working orders, CAD/USD rates, virtual budget and risk display | Complete and accepted |
+| [M2 Paper trading](plan-M2.md) | Manual long US stock and ETF entry, risk and commission preview, once-only approval, fixed brackets and [broker-held trailing stops](plan-M2-trailing-stop.md), daily-loss enforcement, reconciliation, journal and notes | Implemented; supervised IBKR order acceptance pending |
+| [M3 Simulator](plan-M3.md) | Local minute-bar import and diagnostics, coverage and gaps, simulated clock and offline browser replay | Implemented and exercised in Chrome; milestone acceptance pending review |
+| [M4 Market scans](plan-M4.md) | Read-only stock and ETF discovery, editable scan profiles, browser results and saved runs | Next |
+| [M5 Gap-Up Momentum](#172-m5-gap-up-momentum) | Backend-owned, browser-tunable opening-range strategy; offline signal validation followed by supervised paper approval | Planned after M4 |
+| Later | Simulated orders and fills, backtest reports and validation, performance analytics and other expansion | Planned |
 
-- The aim is to connect to IBKR and place paper trades first.
-- Trailing stop orders are tracked in the [M2-T6 follow-up plan](plan-M2-trailing-stop.md).
-- Proposed: scans and the gap-up strategy are the first advanced features, in that order.
-- Live trading stays disabled until backtesting exists.
-- Trades are recorded in the journal automatically from the first order.
+**Manual paper trading today.** In the browser, go to **Account → Trade**, choose a qualified
+US listing, enter a buy limit and either a fixed stop and target or a trailing stop, then
+review and save the proposal. Open the proposal in **Journal** and explicitly approve its
+terms. Approval can send the linked orders during a US regular session with a fresh,
+reconciled IBKR paper account and current session P&L. The file-only
+`account.paper_order_verification` setting is off by default, and IBKR's Read-Only API
+must be off for supervised submission. See the [paper trading guide](user/paper-trading.md).
+The browser approval workflow has been exercised against an isolated broker fixture; see
+the [remaining IBKR checks](plan-M2.md#5-acceptance-on-ibkr-paper) and [trailing-stop checks](plan-M2-trailing-stop.md#acceptance).
 
-Branches:
+Start with M4: the scanner provides useful results on its own and verifies the data needed by
+M5. Run the remaining M2 broker checks in parallel; they gate M5 paper execution, while scans
+and offline signal work can proceed. M3 replay can validate signal timing on suitable inputs;
+it cannot validate fills or P&L. Live trading stays disabled until backtesting exists.
+
+### 17.1 M4 Market scans
+
+See the [M4 plan](plan-M4.md) for tasks and acceptance. Build the watchlist and common
+filter service first, then the Scans page and saved runs, the full IBKR catalog and favorites,
+and scheduled opening snapshots for M5. Scan actions never create proposals or send orders.
+
+### 17.2 M5 Gap-Up Momentum
+
+1. **M5-T1 — Backend definition and browser parameters** ([§11 Trading strategies](#11-trading-strategies)).
+   Define the opening-range strategy and its parameter schema in the backend. Let the browser
+   edit and save scan criteria, range length, entry cap and cutoff, and fixed-bracket and timed
+   exit settings. Use the proposed stocks-only default for the first release, pending a decision
+   on ETFs. Preserve manual proposals and their existing journal records.
+2. **M5-T2 — Offline signal and proposal review** ([§11.2 Entry](#112-gap-up-momentum-entry),
+   [§11.4 Approval](#114-trade-approval), [§13 Historical data](#13-historical-data)).
+   Evaluate the saved opening scan and completed opening-range bars using the session clock;
+   emit one reviewable proposal per eligible candidate, with provenance and skip reasons.
+   Test incomplete opening ranges, early closes, cutoff boundaries, restarts and no lookahead.
+   Use timestamped test fixtures or captured scan inputs for pre-market volume and spreads:
+   the current regular-hours minute archive cannot supply those measurements. Offline proposals
+   cannot be sent to a broker.
+3. **M5-T3 — Supervised strategy orders** ([§8 Risk](#8-risk-management),
+   [§11.3 Exit](#113-gap-up-momentum-exit), [§11.4 Approval](#114-trade-approval)).
+   Extend the existing order path to support a stop-limit breakout entry with an attached
+   fixed bracket. Size from the entry cap, recheck risk at approval, enforce one attempt per
+   listing per session, and cancel unfilled entry quantity at the cutoff. Implement a
+   calendar-aware timed exit that coordinates with working protection. Require M2 acceptance
+   for the bracket path and verify stop-limit, partial-fill, cutoff and timed-exit behavior on
+   IBKR paper before releasing M5 order submission.
+
+M5 first delivers inspectable, reproducible signals. Paper execution requires explicit
+approval of each proposal. Trailing exits for Gap-Up remain a follow-up.
+
+### 17.3 Branches
 
 - `NewStart` is the stable version. The user manages merges into it.
 - Every change is made on its own clearly named branch, formatted
