@@ -7,7 +7,7 @@ import asyncio
 import logging
 import sqlite3
 import threading
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from dataclasses import asdict
 from decimal import Decimal
 from pathlib import Path
@@ -37,6 +37,7 @@ from ..common.history import save_and_record
 from ..common.logs import LOG_FOLDER
 from ..common.settings import (
     DEFAULT_PATH,
+    PROJECT_ROOT,
     ApiSettings,
     Settings,
     SettingsError,
@@ -56,9 +57,13 @@ from ..portfolio.service import PortfolioService
 from ..portfolio.store import PortfolioError, PortfolioStore
 from ..risk.instruments import listing_block_reason
 from ..risk.preview import TradePreview, TradePreviewRequest
+from ..scanner.history import DATABASE_NAME as SCAN_DATABASE_NAME, ScanConflict, ScanStore
+from ..scanner.runs import ScanRuns
+from ..scanner.service import WatchlistScanner
 from .historical import historical_router
 from .replay import replay_router
 from .runtime import AccountRuntime
+from .scans import router as scans_router
 from .security import LocalOnly
 
 # The only address the backend listens on (plan M0, decision D4).
@@ -149,6 +154,7 @@ def create_app(
     clock: Clock | None = None,
     *,
     portfolio_path: Path | None = None,
+    scan_path: Path | None = None,
     simulated: bool = False,
 ) -> FastAPI:
     """Build the application. ``api`` is fixed until the backend restarts.
@@ -168,28 +174,36 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         settings = load_settings(settings_path)
-        if simulated:
-            replay = ReplayService()
-            app.state.replay = replay
+        data_path = portfolio_path.parent if portfolio_path is not None else PROJECT_ROOT / "DATA"
+        with closing(ScanStore(scan_path or data_path / SCAN_DATABASE_NAME)) as scans:
+            if simulated:
+                replay = ReplayService()
+                app.state.replay = replay
+                app.state.scan_runs = ScanRuns(scans, clock, None)
+                try:
+                    yield
+                finally:
+                    await replay.shutdown()
+                return
+            portfolio = (
+                PortfolioService(PortfolioStore(portfolio_path), settings, clock)
+                if portfolio_path is not None else PortfolioService.from_settings(settings, clock)
+            )
             try:
-                yield
-            finally:
-                await replay.shutdown()
-            return
-        portfolio = (
-            PortfolioService(PortfolioStore(portfolio_path), settings, clock)
-            if portfolio_path is not None else PortfolioService.from_settings(settings, clock)
-        )
-        runtime = AccountRuntime(settings, portfolio, lambda: load_settings(settings_path))
-        app.state.account_runtime = runtime
-        app.state.loop = asyncio.get_running_loop()
-        task = asyncio.create_task(runtime.run())
-        runtime.supervisor.start()
-        try:
-            yield
-        finally:
-            try:
-                await runtime.stop(task)
+                runtime = AccountRuntime(settings, portfolio, lambda: load_settings(settings_path))
+                runs = ScanRuns(scans, clock, WatchlistScanner(runtime.broker, clock))
+                app.state.scan_runs = runs
+                app.state.account_runtime = runtime
+                app.state.loop = asyncio.get_running_loop()
+                task = asyncio.create_task(runtime.run())
+                runtime.supervisor.start()
+                try:
+                    yield
+                finally:
+                    try:
+                        await runs.shutdown()
+                    finally:
+                        await runtime.stop(task)
             finally:
                 portfolio.close()
 
@@ -216,6 +230,7 @@ def create_app(
         return current().data.historical_path / DATABASE_NAME
 
     app.include_router(historical_router(historical_path))
+    app.include_router(scans_router)
     if simulated:
         app.include_router(replay_router(lambda: app.state.replay, historical_path))
 
@@ -455,8 +470,9 @@ def create_app(
     async def api_error(request: Request, error: ApiError) -> JSONResponse:
         return _error(error.status, error.message, error.problems)
 
+    @app.exception_handler(ScanConflict)
     @app.exception_handler(JournalConflict)
-    async def journal_conflict(request: Request, error: JournalConflict) -> JSONResponse:
+    async def conflict(request: Request, error: JournalConflict | ScanConflict) -> JSONResponse:
         return _error(409, str(error))
 
     @app.exception_handler(RequestValidationError)
@@ -472,6 +488,9 @@ def create_app(
     @app.exception_handler(PortfolioError)
     @app.exception_handler(sqlite3.Error)
     async def portfolio_error(request: Request, error: Exception) -> JSONResponse:
+        if request.url.path.startswith("/api/scans/"):
+            log.error("Cannot use scan storage: %s", error)
+            return _error(503, "The local scan database is unavailable")
         log.error("Cannot use the portfolio: %s", error)
         return _error(503, "The local portfolio is unavailable")
 
@@ -484,7 +503,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=api.web_origins,
-        allow_methods=["GET", "PATCH", "POST"],
+        allow_methods=["GET", "PATCH", "POST", "PUT"],
         allow_headers=["Content-Type"],
     )
     app.add_middleware(LocalOnly, port=api.port, web_origins=api.web_origins)

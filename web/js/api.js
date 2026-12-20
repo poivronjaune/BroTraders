@@ -53,6 +53,9 @@
   const journalPath = "/api/journal";
   const proposalsPath = "/api/trades/proposals";
   const replayPath = "/api/replay";
+  const scanWatchlistPath = "/api/scans/watchlist";
+  const scanProfilesPath = "/api/scans/profiles";
+  const scanRunsPath = "/api/scans/runs";
   const accountJournal = (account) => `${journalPath}/${encodeURIComponent(account)}`;
   const proposalJournal = (account, proposal) =>
     `${accountJournal(account)}/${encodeURIComponent(proposal)}`;
@@ -74,6 +77,16 @@
     replayControl: (session, action) =>
       request("POST", `${replayPath}/${encodeURIComponent(session)}/control`, action),
     replayStream: () => stream("/api/replay/stream"),
+    scanWatchlist: () => request("GET", scanWatchlistPath),
+    saveScanWatchlist: (watchlist) => request("PUT", scanWatchlistPath, watchlist),
+    scanProfiles: () => request("GET", scanProfilesPath),
+    saveScanProfile: (profile, id) => id
+      ? request("PUT", `${scanProfilesPath}/${encodeURIComponent(id)}`, profile)
+      : request("POST", scanProfilesPath, profile),
+    scanHistory: (limit, offset) =>
+      request("GET", `${scanRunsPath}?${new URLSearchParams({ limit, offset })}`),
+    scanRun: (id) => request("GET", `${scanRunsPath}/${encodeURIComponent(id)}`),
+    startScan: (scan) => request("POST", scanRunsPath, scan),
     settings: () => request("GET", "/api/settings"),
     // Only the settings to change, as nested sections: {"risk": {"risk_per_trade_pct": 0.5}}
     update: (changes) => request("PATCH", "/api/settings", changes),

@@ -1,7 +1,7 @@
 # Plan: M4 Market Scans
 
-Status: M4-T1 implemented and probed in read-only IBKR paper. Live quote access is pending
-market-data entitlements. M4 does not depend on supervised M2 order acceptance.
+Status: M4-T1 and M4-T2 implemented. M4-T1 was probed in read-only IBKR paper; live quote
+access is pending market-data entitlements. M4 does not depend on supervised M2 order acceptance.
 
 ## 1. Outcome
 
@@ -83,6 +83,11 @@ scheduled opening snapshot for M5 Gap-Up Momentum. Scans never create proposals 
 - **Tests:** Validation and allowed origins, overlapping runs, partial failure, and history
   persistence across profile and watchlist edits and restart.
 - **User documentation:** Add the browser workflow and history to `docs/user/market-scans.md`.
+- **Verification:** In Chrome, saved a watchlist and profile, ran `AAPL` and `SPY` through
+  TWS paper, and saw why live-quote filters were unavailable. After restarting in simulated
+  mode with the same scan database, the saved run URL reopened the same results. API tests
+  checked partial results and confirmed that editing a profile and watchlist does not change
+  an existing run.
 
 ### M4-T3 — IBKR catalog, favorites and combined scans
 

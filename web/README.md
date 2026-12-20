@@ -18,6 +18,7 @@ python web\serve.py         # this client, in another; then open http://127.0.0.
 | `index.html` | The live Account home page |
 | `trade.html` | Instrument lookup, trade preview, and save proposal |
 | `journal.html` | Proposal review and approval, order and fill history, and notes |
+| `scans.html` | Watchlist and scan profile editor, on-demand scans, and saved run history |
 | `setup.html` | The settings page |
 | `config.js` | Backend port (change it only if `api.port` changed) |
 | `css/style.css` | Styles, light and dark |
@@ -25,6 +26,7 @@ python web\serve.py         # this client, in another; then open http://127.0.0.
 | `js/account.js` | Renders live account snapshots and handles budget and broker controls |
 | `js/paper.js` | Shared account stream, session status, and display helpers for the paper pages |
 | `js/trade.js`, `js/journal.js` | Paper trade and journal page actions |
+| `js/scans.js` | Scan profile editing, status and results |
 | `js/setup.js` | The setup page: builds the form, tracks edits, saves |
 | `js/fields.json` | Label, unit and help for every setting |
 | `serve.py` | Static web server for this folder, on 127.0.0.1 only (Python standard library) |
